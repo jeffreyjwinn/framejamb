@@ -1,28 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Framejamb icon: a window with a thick frame; the jambs (sides) are highlighted. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Framejamb icon: a window whose frame is the hero.  The jambs (sides) carry
+     double arrows (adjustable width); the title band carries Framejamb's own
+     small-button symbols: a dash, a ring and a red dot. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3b4252"/>
-      <stop offset="1" stop-color="#2b303b"/>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff9a4d"/>
+      <stop offset="0.5" stop-color="#e8457a"/>
+      <stop offset="1" stop-color="#6b4be0"/>
     </linearGradient>
-    <linearGradient id="pane" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8fc1ff"/>
-      <stop offset="1" stop-color="#5294e2"/>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f1ecff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#2a1050" flood-opacity="0.35"/>
+    </filter>
   </defs>
-  <!-- frame -->
-  <rect x="10" y="14" width="108" height="100" rx="10" fill="url(#bg)"/>
-  <!-- title bar buttons -->
-  <circle cx="96" cy="28" r="4.5" fill="#e06c75"/>
-  <circle cx="82" cy="28" r="4.5" fill="#8a93a5"/>
-  <rect x="24" y="25" width="34" height="6" rx="3" fill="#8a93a5"/>
-  <!-- window content -->
-  <rect x="26" y="42" width="76" height="56" rx="3" fill="url(#pane)"/>
-  <!-- jambs: the adjustable sides -->
-  <rect x="10" y="40" width="12" height="62" rx="2" fill="#f0a830"/>
-  <rect x="106" y="40" width="12" height="62" rx="2" fill="#f0a830"/>
-  <!-- width arrows -->
-  <path d="M30 70 l10 -8 v16 z M98 70 l-10 -8 v16 z" fill="#ffffff" opacity="0.9"/>
-  <rect x="40" y="68" width="48" height="4" rx="2" fill="#ffffff" opacity="0.9"/>
+
+  <!-- tile -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#tile)"/>
+  <rect x="6" y="6" width="116" height="58" rx="28" fill="url(#shine)"/>
+
+  <!-- the window: a thick frame around a pane -->
+  <g filter="url(#shadow)">
+    <path fill="url(#frame)" fill-rule="evenodd"
+          d="M32 24 h64 a10 10 0 0 1 10 10 v62 a10 10 0 0 1 -10 10 h-64 a10 10 0 0 1 -10 -10 v-62 a10 10 0 0 1 10 -10 z
+             M38 48 v44 a2 2 0 0 0 2 2 h48 a2 2 0 0 0 2 -2 v-44 a2 2 0 0 0 -2 -2 h-48 a2 2 0 0 0 -2 2 z"/>
+  </g>
+  <!-- pane -->
+  <rect x="38" y="46" width="52" height="48" rx="2" fill="#ffffff" fill-opacity="0.16"/>
+
+  <!-- title band symbols -->
+  <circle cx="33" cy="35" r="2.6" fill="#6b4be0" fill-opacity="0.55"/>
+  <rect x="70" y="33.4" width="8" height="3.2" rx="1.6" fill="#6b4be0"/>
+  <circle cx="86" cy="35" r="3.4" fill="none" stroke="#6b4be0" stroke-width="2.2"/>
+  <circle cx="96.5" cy="35" r="3.9" fill="#ff4f5e"/>
+
+  <!-- jamb arrows: the frame width adjusts -->
+  <g fill="#e8457a">
+    <path d="M23.5 70 l4.5 -4 v8 z M36.5 70 l-4.5 -4 v8 z"/>
+    <rect x="27" y="69" width="6" height="2"/>
+    <path d="M91.5 70 l4.5 -4 v8 z M104.5 70 l-4.5 -4 v8 z"/>
+    <rect x="95" y="69" width="6" height="2"/>
+  </g>
 </svg>

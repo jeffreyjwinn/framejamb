@@ -13,4 +13,7 @@ First release.
   frame stylesheet into the window manager, so no theme is generated or switched
 - Window buttons fill the top band (frame + title bar in one colour); under
   16 px they are drawn as symbols (dash, ring, red dot)
+- Apps that draw their own title bar (GNOME/libadwaita apps) get a frame in
+  their own title bar colour and compact title bars
+- Maximised windows keep the same title band as normal ones
 - Revert turns Framejamb off and restores the title font

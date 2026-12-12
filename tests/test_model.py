@@ -86,8 +86,20 @@ class ThemeCss(unittest.TestCase):
         self.assertIn("margin-top: -5px;", rule(css, "button.titlebutton image"))
         self.assertIn("radial-gradient", css)
 
-    def test_small_buttons_have_distinct_shapes(self):
+    def test_tiny_maximise_is_a_dot(self):
         css = self.css(frame=0, title=8)
+        self.assertNotIn("transparent 36%", rule(css, "button.titlebutton.maximize:checked"))
+
+    def test_maximised_keeps_the_solid_band(self):
+        css = self.css(frame=10, title=5)
+        self.assertIn("padding: 5px 3px 5px 3px;",
+                      rule(css, "window.ssd.fullscreen headerbar.titlebar:backdrop"))
+        css = self.css(frame=10, title=5, color="#ff00ff")
+        self.assertIn("padding: 0 3px 0 3px;",
+                      rule(css, "window.ssd.fullscreen headerbar.titlebar:backdrop"))
+
+    def test_small_buttons_have_distinct_shapes(self):
+        css = self.css(frame=0, title=10)
         self.assertIn("ellipse 32% 12%", rule(css, "button.titlebutton.minimize:checked"))
         self.assertIn("transparent 36%", rule(css, "button.titlebutton.maximize:checked"))
         self.assertIn(model.CLOSE_DOT, rule(css, "button.titlebutton.close:backdrop:checked"))
@@ -157,9 +169,22 @@ class UserCss(unittest.TestCase):
         self.assertEqual(once.count(model.BEGIN_MARK), 1)
         self.assertEqual(model.with_managed(once, ""), user)
 
-    def test_csd_off_or_zero_frame_writes_nothing(self):
+    def test_csd_off_or_nothing_to_do_writes_nothing(self):
         self.assertEqual(model.csd_css(model.Settings(frame=4, csd=False), ARC), ("", ""))
-        self.assertEqual(model.csd_css(model.Settings(frame=0), ARC), ("", ""))
+        self.assertEqual(model.csd_css(model.Settings(frame=0, title=0), ARC), ("", ""))
+
+    def test_csd_ring_uses_app_headerbar_colour_in_gtk4(self):
+        gtk3, gtk4 = model.csd_css(model.Settings(frame=4), ARC)
+        self.assertIn(f"0 0 0 4px {ARC.color}", gtk3)
+        self.assertIn(f"var(--headerbar-bg-color, {ARC.color})", gtk4)
+        _, gtk4 = model.csd_css(model.Settings(frame=4, color="#ff00ff", unfocused="#00ffff"), ARC)
+        self.assertNotIn("var(", gtk4)
+
+    def test_csd_title_height_compacts_headerbars(self):
+        gtk3, gtk4 = model.csd_css(model.Settings(frame=0, title=10), ARC)
+        for css in (gtk3, gtk4):
+            self.assertIn("min-height: 10px;", rule(css, "headerbar"))
+        self.assertIn("windowcontrols > button", gtk4)
 
 
 class Snap(unittest.TestCase):

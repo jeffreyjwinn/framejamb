@@ -209,6 +209,9 @@ class FrameWindow(Gtk.ApplicationWindow):
         r += 1
 
         self.csd = Gtk.CheckButton(label="Also frame apps that draw their own title bar")
+        self.csd.set_tooltip_text("GNOME apps such as Calculator draw their own title bar: they get a "
+                                  "frame in their own title bar colour and, with a set height, compact "
+                                  "title bars. They pick up changes when they are next started.")
         self.csd.set_tooltip_text("Some apps (GNOME apps, for example) draw their own title bar. "
                                   "They get an edge of the same width and colour; their title bar "
                                   "height cannot be changed.")

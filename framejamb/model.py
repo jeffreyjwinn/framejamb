@@ -166,7 +166,16 @@ window.ssd decoration:backdrop {{
     # A maximised or fullscreen window has no frame to show.
     sel = ",\n".join(f"window.ssd.{st} headerbar.titlebar{bd}"
                      for st in ("maximized", "fullscreen") for bd in ("", ":backdrop"))
-    max_bar = f"padding: 0 {pr}px 0 {pl}px;" if T else f"padding: {pt}px {pr}px {pb}px {pl}px;"
+    if T and w and solid_band(s):
+        # Keep the band (frame + bar) a maximised window shows the same as a
+        # normal one, so buttons and text keep their size.  Without a bottom
+        # frame Muffin centres buttons in the bar alone, so split the frame
+        # above and below the bar to centre them in the band.
+        max_bar = f"padding: {w // 2}px {pr}px {w - w // 2}px {pl}px;"
+    elif T:
+        max_bar = f"padding: 0 {pr}px 0 {pl}px;"
+    else:
+        max_bar = f"padding: {pt}px {pr}px {pb}px {pl}px;"
     if w:
         max_bar = "box-shadow: none;\n\t" + max_bar
     out.append(f"{sel} {{\n\t{max_bar}\n}}")
@@ -201,7 +210,12 @@ _SHAPES = {
 }
 
 
-def _dot(color, cls=""):
+RING_MIN = 9      # below this a ring is unreadable; maximise becomes a dot
+
+
+def _dot(color, cls="", size=ICON_SIZE):
+    if cls == ".maximize" and size < RING_MIN:
+        cls = ""
     return _SHAPES[cls].format(c=color)
 
 
@@ -252,13 +266,13 @@ def _title_height_css(T, band, tb):
 }}""")
         for cls in ("", ".minimize", ".maximize"):
             rules.append(f"""{_sel(cls)} {{
-	background-image: {_dot(_rgba(tb.text_color, 0.75), cls)};
+	background-image: {_dot(_rgba(tb.text_color, 0.75), cls, size)};
 }}
 {_sel(cls, backdrop=True)} {{
-	background-image: {_dot(_rgba(tb.text_backdrop_color, 0.5), cls)};
+	background-image: {_dot(_rgba(tb.text_backdrop_color, 0.5), cls, size)};
 }}
 {_BTN}{cls}:hover, {_BTN}{cls}:backdrop:hover {{
-	background-image: {_dot(tb.text_color, cls)};
+	background-image: {_dot(tb.text_color, cls, size)};
 }}""")
         rules.append(f"""{_sel(".close")},
 {_sel(".close", backdrop=True)} {{
@@ -270,32 +284,55 @@ def _title_height_css(T, band, tb):
 _CSD_SEL = "window.csd:not(.popup):not(.tooltip):not(.solid-csd):not(.maximized):not(.fullscreen)"
 
 
+def _compact_headerbar_css(T, button_sel):
+    """Header bars of apps that draw their own: as close to T px as their
+    contents allow (buttons lose their vertical padding)."""
+    return f"""headerbar {{
+	min-height: {T}px;
+	padding-top: 0;
+	padding-bottom: 0;
+}}
+{button_sel} {{
+	min-height: 0;
+	padding-top: 0;
+	padding-bottom: 0;
+	margin-top: 0;
+	margin-bottom: 0;
+}}"""
+
+
 def csd_css(s, tb):
-    """(gtk3, gtk4) CSS for apps that draw their own title bar: a ring of the
-    frame width around the window, without shifting the app's layout."""
-    if not s.csd or not s.frame:
+    """(gtk3, gtk4) CSS for apps that draw their own title bar (GNOME apps):
+    a ring of the frame width around the window, without shifting the app's
+    layout, and, with a set title bar height, compact header bars.  In the
+    title bar's colour the ring takes the app's own header bar colour where
+    the toolkit names it (libadwaita), since such apps ignore the GTK theme."""
+    if not s.csd:
         return "", ""
-    w = s.frame
+    w, T = s.frame, s.title
     col, uncol = resolve_colors(s, tb)
-    gtk3 = f"""{BEGIN_MARK}
-{_CSD_SEL} > decoration {{
+    gtk3, gtk4 = [], []
+    if w:
+        gtk3.append(f"""{_CSD_SEL} > decoration {{
 	box-shadow: 0 0 0 {w}px {col}, 0 8px 8px 0 rgba(0, 0, 0, 0.35);
 }}
 {_CSD_SEL} > decoration:backdrop {{
 	box-shadow: 0 0 0 {w}px {uncol}, 0 5px 5px 0 rgba(0, 0, 0, 0.35);
-}}
-{END_MARK}
-"""
-    gtk4 = f"""{BEGIN_MARK}
-{_CSD_SEL} {{
-	box-shadow: 0 0 0 {w}px {col}, 0 8px 8px 0 rgba(0, 0, 0, 0.35);
+}}""")
+        col4 = f"var(--headerbar-bg-color, {col})" if s.color == TITLEBAR else col
+        uncol4 = f"var(--headerbar-backdrop-color, {uncol})" if s.unfocused == TITLEBAR else uncol
+        gtk4.append(f"""{_CSD_SEL} {{
+	box-shadow: 0 0 0 {w}px {col4}, 0 8px 8px 0 rgba(0, 0, 0, 0.35);
 }}
 {_CSD_SEL}:backdrop {{
-	box-shadow: 0 0 0 {w}px {uncol}, 0 5px 5px 0 rgba(0, 0, 0, 0.35);
-}}
-{END_MARK}
-"""
-    return gtk3, gtk4
+	box-shadow: 0 0 0 {w}px {uncol4}, 0 5px 5px 0 rgba(0, 0, 0, 0.35);
+}}""")
+    if T:
+        gtk3.append(_compact_headerbar_css(T, "headerbar button"))
+        gtk4.append(_compact_headerbar_css(
+            T, "headerbar button, headerbar menubutton > button, headerbar windowcontrols > button"))
+    wrap = lambda parts: f"{BEGIN_MARK}\n" + "\n".join(parts) + f"\n{END_MARK}\n" if parts else ""
+    return wrap(gtk3), wrap(gtk4)
 
 
 def strip_managed(text):

@@ -26,7 +26,8 @@ the menu.
   for focused and other windows
 - Works on top of any GTK 3 theme, including GTK's built-in Adwaita (tested
   with Adwaita, Arc, Adapta and Orchis); switch themes freely
-- Optionally gives apps that draw their own title bar (GNOME apps) a matching edge
+- Apps that draw their own title bar (GNOME apps such as Calculator) get a frame
+  in their own title bar colour and, with a set height, compact title bars
 - **Revert** turns it off: the theme's own frames, and your title font as it was
 - A command-line interface for scripts
 
@@ -107,16 +108,17 @@ settings are kept for next time.
 ## Limitations
 
 - **X11 only.** Cinnamon's Wayland session has not been tested.
-- Apps that draw their own title bar (most GNOME apps) get a matching edge, but
-  their title bar height can't be changed this way.
+- Apps that draw their own title bar (most GNOME apps) can't go below the height
+  their title bar buttons and text need; Framejamb removes the padding around
+  them. Maximised, they keep their own look.
 - Muffin can't draw a theme's window buttons in less than 16 px (it never scales
   them below the 16 px icon size). With a frame in the title bar's colour, the
   buttons use the whole band, frame and bar together; when that band (or the bar
   alone, with a separate frame colour) is under 16 px, Framejamb draws the
   buttons as symbols that fill it: a dash to minimise, a ring to maximise, a red
   dot to close and a plain dot for the window menu.
-- Apps that draw their own title bar pick up a changed frame colour when they
-  are restarted (GTK reads `~/.config/gtk-3.0/gtk.css` at start-up).
+- Apps that draw their own title bar pick up changes when they are restarted
+  (GTK reads `~/.config/gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` at start-up).
 
 ## Development
 
