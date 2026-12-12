@@ -26,7 +26,6 @@ src/ui/theme.c in Muffin:
 """
 
 from dataclasses import asdict, dataclass, fields
-import hashlib
 import re
 
 # Limits shown in the UI and enforced on the command line.
@@ -191,10 +190,21 @@ def _rgba(hexstr, alpha):
     return f"rgba({r}, {g}, {b}, {alpha})"
 
 
-def _dot(color):
-    # A filled circle that scales with the button: Muffin crops images and
-    # drops icons in small buttons, but always paints backgrounds to fit.
-    return f"radial-gradient(circle closest-side, {color} 55%, transparent 70%)"
+# Small-button symbols, drawn with gradients because they scale with the
+# button: Muffin crops images and drops icons in small buttons, but always
+# paints backgrounds to fit.  Each button gets its own shape so they can be
+# told apart: a dash to minimise, a ring to maximise, a dot for the rest.
+_SHAPES = {
+    "": "radial-gradient(circle closest-side, {c} 58%, transparent 74%)",
+    ".minimize": "radial-gradient(ellipse 32% 12% at center, {c} 70%, transparent 100%)",
+    ".maximize": "radial-gradient(circle closest-side, transparent 36%, {c} 46%, "
+                 "{c} 60%, transparent 72%)",
+    ".close": "radial-gradient(circle closest-side, {c} 58%, transparent 74%)",
+}
+
+
+def _dot(color, cls=""):
+    return _SHAPES[cls].format(c=color)
 
 
 def _sel(cls="", backdrop=False):
@@ -209,7 +219,7 @@ def _title_height_css(T, band, tb):
     up to the 16 px icon size: the image's negative margins size the drawn
     button, the button's negative margins stop it counting toward the bar's
     height.  Below 16 px the theme's buttons cannot be drawn, so they become
-    dots that fill the button."""
+    symbols (see _SHAPES) that fill the button."""
     size = min(band, ICON_SIZE)
     d = ICON_SIZE - size
     m = min(0, T - size)
@@ -235,20 +245,26 @@ def _title_height_css(T, band, tb):
 	border-color: transparent;
 	box-shadow: none;
 	color: transparent;
-	background-image: {_dot(_rgba(tb.text_color, 0.7))};
 }}
 {_sel(backdrop=True)} {{
 	background-color: transparent;
 	border-color: transparent;
 	box-shadow: none;
 	color: transparent;
-	background-image: {_dot(_rgba(tb.text_backdrop_color, 0.45))};
+}}""")
+        for cls in ("", ".minimize", ".maximize"):
+            rules.append(f"""{_sel(cls)} {{
+	background-image: {_dot(_rgba(tb.text_color, 0.75), cls)};
 }}
-{_BTN}:hover, {_BTN}:backdrop:hover {{
-	background-image: {_dot(tb.text_color)};
+{_sel(cls, backdrop=True)} {{
+	background-image: {_dot(_rgba(tb.text_backdrop_color, 0.5), cls)};
 }}
-{_sel(".close")} {{
-	background-image: {_dot(CLOSE_DOT)};
+{_BTN}{cls}:hover, {_BTN}{cls}:backdrop:hover {{
+	background-image: {_dot(tb.text_color, cls)};
+}}""")
+        rules.append(f"""{_sel(".close")},
+{_sel(".close", backdrop=True)} {{
+	background-image: {_dot(CLOSE_DOT, ".close")};
 }}""")
     return "\n".join(rules)
 
@@ -296,6 +312,3 @@ def with_managed(text, block):
         return text + "\n" if text else ""
     return (text + "\n\n" if text else "") + block
 
-
-def content_tag(base, css):
-    return hashlib.sha1(f"{base}\n{css}".encode()).hexdigest()[:8]

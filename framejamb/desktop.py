@@ -13,11 +13,14 @@ src/ui/theme.c):
    race and reloads the *old* theme.  So every switch (apply and revert) goes in
    two steps through two names for the same theme files: set the first, wait
    until XSETTINGS carries it, then set the final one.  Whichever name Muffin
-   reads on that second reload, the CSS is the same.
+   reads on that second reload, the CSS is the same.  The first name is a
+   symlink removed once the switch is done, so theme choosers (which list
+   every theme folder) show one entry, named after its base theme.
 """
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,8 +34,9 @@ from gi.repository import Gio, GLib, Gtk, Pango  # noqa: E402
 
 from . import model  # noqa: E402
 
-PREFIX = "Framejamb-"
-ALIAS_SUFFIX = "-b"
+PREFIX = "Framejamb-"          # temporary names, and names before 0.1.0's release
+SWITCH_SUFFIX = " (switching)"
+_GENERATED_RE = re.compile(r"^(Framejamb-.*|.+ \(Framejamb \d+\)(" + re.escape(SWITCH_SUFFIX) + ")?)$")
 SCHEMA_IFACE = "org.cinnamon.desktop.interface"
 SCHEMA_WM = "org.cinnamon.desktop.wm.preferences"
 XSETTINGS_TIMEOUT_S = 3.0
@@ -63,7 +67,12 @@ def theme_search_dirs():
 
 
 def is_generated(name):
-    return bool(name) and name.startswith(PREFIX)
+    return bool(name) and bool(_GENERATED_RE.match(name))
+
+
+def theme_name(base, serial):
+    """The name a generated theme is listed under, e.g. "Arc-Dark (Framejamb 3)"."""
+    return f"{base} (Framejamb {serial})"
 
 
 # ------------------------------------------------------------------ environment
@@ -207,7 +216,7 @@ Encoding=UTF-8
 GtkTheme={name}
 MetacityTheme={name}
 """)
-    alias = os.path.join(themes_dir(), name + ALIAS_SUFFIX)
+    alias = os.path.join(themes_dir(), name + SWITCH_SUFFIX)
     if os.path.lexists(alias):
         os.remove(alias)
     os.symlink(name, alias)
@@ -388,8 +397,14 @@ def apply(settings, done):
 
     tb = probe_titlebar(settings.base)
     css = model.theme_css(settings, tb)
-    name = f"{PREFIX}{model.content_tag(settings.base, css)}-{time.time_ns() % 10**10:010d}"
-    alias = name + ALIAS_SUFFIX
+    # A new name every time (see the module docstring): a serial kept in the
+    # state, stepped past any name still on disk.
+    serial = int(state.get("serial", 0)) + 1
+    while os.path.lexists(os.path.join(themes_dir(), theme_name(settings.base, serial))):
+        serial += 1
+    state["serial"] = serial
+    name = theme_name(settings.base, serial)
+    alias = name + SWITCH_SUFFIX
     build_theme(name, src, css)
 
     gtk3, gtk4 = model.csd_css(settings, tb)
@@ -418,14 +433,14 @@ def apply(settings, done):
         state["font_managed"] = False
 
     def finish(ok):
-        remove_generated(keep=(name, alias))
+        remove_generated(keep=(name,))
         state["settings"] = settings.to_dict()
-        state["applied"] = alias
+        state["applied"] = name
         save_state(state)
         msg = "applied" if ok else "applied, but XSETTINGS was slow; if a frame looks stale, apply again"
         done(True, msg)
 
-    _switch(name, alias, alias, finish)
+    _switch(alias, name, name, finish)
     return name
 
 

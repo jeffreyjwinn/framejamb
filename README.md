@@ -13,8 +13,9 @@ switches to it. Changes apply live as you move the sliders.
 ## Features
 
 - **Frame width**, 0–100 px on every side of the app's area
-- **Title bar height**, 5–100 px or the theme's own; below 16 px the window
-  buttons become small coloured dots
+- **Title bar height**, 5–100 px or the theme's own; when there is less than
+  16 px for the window buttons they become small symbols: a dash to minimise, a
+  ring to maximise and a red dot to close
 - **Title text size**: the system's, a size you pick, or shrunk to fit the title bar
   (with a frame in the title bar's colour, frame and bar count as one band)
 - **Frame colour**: the title bar's colour (one solid frame) or any colours you pick
@@ -75,25 +76,28 @@ Framejamb:
 
 1. reads the base theme's title bar colours and padding through GTK, the same way
    Muffin does;
-2. writes `~/.local/share/themes/Framejamb-…`, a theme that links to every file of
+2. writes a theme such as `~/.local/share/themes/Arc-Dark (Framejamb 3)` that
+   links to every file of
    the base theme and appends a short stylesheet;
 3. switches to it.
 
 Two details make this reliable:
 
 - **A new theme name every time.** Muffin caches stylesheets by theme name, so
-  every apply uses a name that has never been loaded.
+  every apply uses a name that has never been loaded (the number goes up).
+  Only the latest one is kept, so Cinnamon's theme list shows a single entry.
 - **A two-step switch.** Muffin reloads when the GTK theme setting changes, but
   reads the theme name from XSETTINGS, which another process updates from the same
   setting. Muffin usually wins that race and reloads the old theme. So Framejamb
   sets one name, waits for XSETTINGS to catch up, then sets a second name for the
-  same files. Muffin's second reload is correct whichever name it reads.
+  same files. Muffin's second reload is correct whichever name it reads. The
+  first name is a temporary link, removed once the switch is done.
 
 Files Framejamb writes:
 
 | Path | What |
 | --- | --- |
-| `~/.local/share/themes/Framejamb-*` | the generated theme (replaced on each apply) |
+| `~/.local/share/themes/<base> (Framejamb N)` | the generated theme (replaced on each apply) |
 | `~/.config/framejamb/state.json` | your settings, and what to restore |
 | `~/.config/gtk-3.0/gtk.css`, `~/.config/gtk-4.0/gtk.css` | a marked block for apps that draw their own title bar; nothing else in these files is changed |
 
@@ -108,7 +112,8 @@ Files Framejamb writes:
   them below the 16 px icon size). With a frame in the title bar's colour, the
   buttons use the whole band, frame and bar together; when that band (or the bar
   alone, with a separate frame colour) is under 16 px, Framejamb draws the
-  buttons as dots that fill it. They still work; the close button's dot is red.
+  buttons as symbols that fill it: a dash to minimise, a ring to maximise, a red
+  dot to close and a plain dot for the window menu.
 - Changing the GTK theme in Cinnamon's settings replaces Framejamb's theme. Apply
   again, or pick the new theme as Framejamb's base.
 

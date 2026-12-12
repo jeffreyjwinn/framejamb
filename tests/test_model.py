@@ -86,6 +86,12 @@ class ThemeCss(unittest.TestCase):
         self.assertIn("margin-top: -5px;", rule(css, "button.titlebutton image"))
         self.assertIn("radial-gradient", css)
 
+    def test_small_buttons_have_distinct_shapes(self):
+        css = self.css(frame=0, title=8)
+        self.assertIn("ellipse 32% 12%", rule(css, "button.titlebutton.minimize:checked"))
+        self.assertIn("transparent 36%", rule(css, "button.titlebutton.maximize:checked"))
+        self.assertIn(model.CLOSE_DOT, rule(css, "button.titlebutton.close:backdrop:checked"))
+
     def test_odd_deficit_splits_margins(self):
         body = rule(self.css(frame=0, title=5), "button.titlebutton image")
         self.assertIn("margin-top: -5px;", body)
@@ -174,6 +180,19 @@ class Cli(unittest.TestCase):
         self.assertEqual((a.frame, a.title, a.color, a.title_font_size, a.csd),
                          (10, 0, "#ff00ff", 8.0, False))
 
+
+
+
+class Names(unittest.TestCase):
+    def test_generated_names(self):
+        from framejamb import desktop
+        name = desktop.theme_name("Arc-Dark", 3)
+        self.assertEqual(name, "Arc-Dark (Framejamb 3)")
+        for n in (name, name + desktop.SWITCH_SUFFIX, "Framejamb-4af80fd1-9683127532",
+                  "Framejamb-4af80fd1-9683127532-b", "Framejamb-revert-12"):
+            self.assertTrue(desktop.is_generated(n), n)
+        for n in ("Arc-Dark", "Adwaita", "My (Framejamb) theme", ""):
+            self.assertFalse(desktop.is_generated(n), n)
 
 if __name__ == "__main__":
     unittest.main()
