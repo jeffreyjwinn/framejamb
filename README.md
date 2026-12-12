@@ -3,7 +3,7 @@
 Adjust the window frame on the **Cinnamon** desktop: how thick the frame is around
 each window, how tall the title bar is, and what colour the frame is.
 
-![Framejamb settings window](docs/screenshot.png)
+![The Framejamb settings window](docs/screenshots/settings.png)
 
 Cinnamon's own settings can't do this. Cinnamon 6's window manager (Muffin) no longer
 reads window-border themes, so the "Window borders" option has no effect on frame
@@ -13,6 +13,16 @@ you move the sliders.
 
 Once installed, Framejamb appears in **System Settings** (under Appearance) and in
 the menu.
+
+## Screenshots
+
+The same window with the Arc-Dark theme's own frame, with a 10 px frame and
+5 px title bar in the title bar's colour, and with a 24 px blue frame and a
+30 px title bar:
+
+| Theme's own frame | Thin, one solid frame | Thick, coloured |
+| :---: | :---: | :---: |
+| ![The theme's own frame: no side frame](docs/screenshots/before.png) | ![A 10 px frame in the title bar colour, with a 5 px title bar](docs/screenshots/after.png) | ![A 24 px blue frame with a 30 px title bar](docs/screenshots/colour.png) |
 
 ## Features
 
