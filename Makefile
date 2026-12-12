@@ -30,7 +30,9 @@ install:
 	install -d $(DESTDIR)$(BINDIR)
 	sed 's|@PKGDATADIR@|$(PKGDATA)|' packaging/framejamb.in > $(DESTDIR)$(BINDIR)/$(NAME)
 	chmod 755 $(DESTDIR)$(BINDIR)/$(NAME)
-	install -Dm 644 data/$(APP_ID).desktop      $(DESTDIR)$(DATADIR)/applications/$(APP_ID).desktop
+	install -d $(DESTDIR)$(DATADIR)/applications
+	sed 's|^Exec=framejamb|Exec=$(BINDIR)/$(NAME)|' data/$(APP_ID).desktop > $(DESTDIR)$(DATADIR)/applications/$(APP_ID).desktop
+	chmod 644 $(DESTDIR)$(DATADIR)/applications/$(APP_ID).desktop
 	install -Dm 644 data/$(APP_ID).metainfo.xml $(DESTDIR)$(DATADIR)/metainfo/$(APP_ID).metainfo.xml
 	install -Dm 644 data/$(APP_ID).svg          $(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/$(APP_ID).svg
 	install -d $(DESTDIR)$(DATADIR)/man/man1
