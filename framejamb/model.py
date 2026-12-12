@@ -197,26 +197,20 @@ def _rgba(hexstr, alpha):
     return f"rgba({r}, {g}, {b}, {alpha})"
 
 
-# Small-button symbols, drawn with gradients because they scale with the
-# button: Muffin crops images and drops icons in small buttons, but always
-# paints backgrounds to fit.  Each button gets its own shape so they can be
-# told apart: a dash to minimise, a ring to maximise, a dot for the rest.
-_SHAPES = {
-    "": "radial-gradient(circle closest-side, {c} 58%, transparent 74%)",
-    ".minimize": "radial-gradient(ellipse 32% 12% at center, {c} 70%, transparent 100%)",
-    ".maximize": "radial-gradient(circle closest-side, transparent 36%, {c} 46%, "
-                 "{c} 60%, transparent 72%)",
-    ".close": "radial-gradient(circle closest-side, {c} 58%, transparent 74%)",
+# Small buttons show the icon theme's own window-control symbols, drawn as a
+# background (Muffin crops images and drops icons in small buttons, but always
+# paints backgrounds to fit) and scaled to the button.  Symbolic icons take the
+# title text colour.
+_ICONS = {
+    "": "pan-down-symbolic",            # the window menu
+    ".minimize": "window-minimize-symbolic",
+    ".maximize": "window-maximize-symbolic",
+    ".close": "window-close-symbolic",
 }
 
 
-RING_MIN = 9      # below this a ring is unreadable; maximise becomes a dot
-
-
-def _dot(color, cls="", size=ICON_SIZE):
-    if cls == ".maximize" and size < RING_MIN:
-        cls = ""
-    return _SHAPES[cls].format(c=color)
+def _icon(cls=""):
+    return f'-gtk-icontheme("{_ICONS[cls]}")'
 
 
 def _sel(cls="", backdrop=False):
@@ -231,7 +225,7 @@ def _title_height_css(T, band, tb):
     up to the 16 px icon size: the image's negative margins size the drawn
     button, the button's negative margins stop it counting toward the bar's
     height.  Below 16 px the theme's buttons cannot be drawn, so they become
-    symbols (see _SHAPES) that fill the button."""
+    the icon theme's symbols (see _ICONS) scaled to the button."""
     size = min(band, ICON_SIZE)
     d = ICON_SIZE - size
     m = min(0, T - size)
@@ -252,31 +246,37 @@ def _title_height_css(T, band, tb):
 	margin-bottom: {-(d - d // 2)}px;
 }}"""]
     if d:
-        rules.append(f"""{_sel()} {{
-	background-color: transparent;
+        # symbolic icons leave a margin inside their square; enlarge them so the
+        # symbol itself fills the button
+        glyph = round(size * 1.3)
+        common = f"""	background-color: transparent;
 	border-color: transparent;
 	box-shadow: none;
-	color: transparent;
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: {glyph}px {glyph}px;"""
+        rules.append(f"""{_sel()} {{
+{common}
+	color: {_rgba(tb.text_color, 0.8)};
 }}
 {_sel(backdrop=True)} {{
-	background-color: transparent;
-	border-color: transparent;
-	box-shadow: none;
-	color: transparent;
-}}""")
-        for cls in ("", ".minimize", ".maximize"):
-            rules.append(f"""{_sel(cls)} {{
-	background-image: {_dot(_rgba(tb.text_color, 0.75), cls, size)};
+{common}
+	color: {_rgba(tb.text_backdrop_color, 0.5)};
 }}
+{_BTN}:hover, {_BTN}:backdrop:hover {{
+	color: {tb.text_color};
+}}""")
+        for cls in _ICONS:
+            rules.append(f"""{_sel(cls)},
 {_sel(cls, backdrop=True)} {{
-	background-image: {_dot(_rgba(tb.text_backdrop_color, 0.5), cls, size)};
-}}
-{_BTN}{cls}:hover, {_BTN}{cls}:backdrop:hover {{
-	background-image: {_dot(tb.text_color, cls, size)};
+	background-image: {_icon(cls)};
 }}""")
-        rules.append(f"""{_sel(".close")},
-{_sel(".close", backdrop=True)} {{
-	background-image: {_dot(CLOSE_DOT, ".close")};
+        # close: a red disc behind a white cross on hover, as most themes do
+        rules.append(f"""{_BTN}.close:hover, {_BTN}.close:backdrop:hover,
+{_BTN}.close:active, {_BTN}.close:backdrop:active {{
+	color: #ffffff;
+	background-image: {_icon(".close")}, radial-gradient(circle closest-side, {CLOSE_DOT} 92%, transparent 100%);
+	background-size: {glyph}px {glyph}px, auto;
 }}""")
     return "\n".join(rules)
 

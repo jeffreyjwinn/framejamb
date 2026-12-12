@@ -58,25 +58,25 @@ class ThemeCss(unittest.TestCase):
         self.assertEqual(model.title_band(model.Settings(frame=20, title=5,
                                                          color="#ff00ff")), 5)
 
-    def test_small_title_uses_dot_buttons(self):
+    def test_small_title_uses_icon_buttons(self):
         css = self.css(frame=0, title=8)
         self.assertIn("margin-top: -4px;", rule(css, "button.titlebutton image"))
         self.assertIn("margin-bottom: -4px;", rule(css, "button.titlebutton image"))
-        self.assertIn("radial-gradient", css)
+        self.assertIn("-gtk-icontheme", css)
         self.assertIn(model.CLOSE_DOT, css)
 
     def test_buttons_grow_into_a_solid_band(self):
-        css = self.css(frame=6, title=5)                    # band 11 px: 11 px dots
+        css = self.css(frame=6, title=5)                    # band 11 px: 11 px icons
         self.assertIn("margin-top: -2px;", rule(css, "button.titlebutton image"))
         self.assertIn("margin-bottom: -3px;", rule(css, "button.titlebutton image"))
         btn = rule(css, "window.ssd headerbar.titlebar button.titlebutton")
         self.assertIn("margin-top: -3px;", btn)             # ...counting only 5 px
         self.assertIn("margin-bottom: -3px;", btn)
-        self.assertIn("radial-gradient", css)
+        self.assertIn("-gtk-icontheme", css)
 
     def test_band_of_16_or_more_keeps_theme_buttons(self):
         css = self.css(frame=20, title=5)
-        self.assertNotIn("radial-gradient", css)
+        self.assertNotIn("-gtk-icontheme", css)
         btn = rule(css, "window.ssd headerbar.titlebar button.titlebutton")
         self.assertIn("margin-top: -6px;", btn)
         self.assertIn("margin-bottom: -5px;", btn)
@@ -84,11 +84,7 @@ class ThemeCss(unittest.TestCase):
     def test_separate_colour_keeps_buttons_in_the_bar(self):
         css = self.css(frame=20, title=5, color="#ff00ff", unfocused="#00ffff")
         self.assertIn("margin-top: -5px;", rule(css, "button.titlebutton image"))
-        self.assertIn("radial-gradient", css)
-
-    def test_tiny_maximise_is_a_dot(self):
-        css = self.css(frame=0, title=8)
-        self.assertNotIn("transparent 36%", rule(css, "button.titlebutton.maximize:checked"))
+        self.assertIn("-gtk-icontheme", css)
 
     def test_maximised_keeps_the_solid_band(self):
         css = self.css(frame=10, title=5)
@@ -98,11 +94,13 @@ class ThemeCss(unittest.TestCase):
         self.assertIn("padding: 0 3px 0 3px;",
                       rule(css, "window.ssd.fullscreen headerbar.titlebar:backdrop"))
 
-    def test_small_buttons_have_distinct_shapes(self):
+    def test_small_buttons_use_window_control_icons(self):
         css = self.css(frame=0, title=10)
-        self.assertIn("ellipse 32% 12%", rule(css, "button.titlebutton.minimize:checked"))
-        self.assertIn("transparent 36%", rule(css, "button.titlebutton.maximize:checked"))
-        self.assertIn(model.CLOSE_DOT, rule(css, "button.titlebutton.close:backdrop:checked"))
+        self.assertIn("window-minimize-symbolic", rule(css, "button.titlebutton.minimize:backdrop:checked"))
+        self.assertIn("window-maximize-symbolic", rule(css, "button.titlebutton.maximize:backdrop:checked"))
+        self.assertIn("window-close-symbolic", rule(css, "button.titlebutton.close:backdrop:checked"))
+        self.assertIn("background-size: 13px 13px;", css)
+        self.assertIn(model.CLOSE_DOT, rule(css, "button.titlebutton.close:backdrop:active"))
 
     def test_odd_deficit_splits_margins(self):
         body = rule(self.css(frame=0, title=5), "button.titlebutton image")
@@ -112,7 +110,7 @@ class ThemeCss(unittest.TestCase):
     def test_title_of_16_or_more_keeps_theme_buttons(self):
         for t in (16, 30):
             css = self.css(frame=0, title=t)
-            self.assertNotIn("radial-gradient", css)
+            self.assertNotIn("-gtk-icontheme", css)
             self.assertIn("margin-top: 0px;", rule(css, "button.titlebutton image"))
 
     def test_theme_default_title_leaves_height_and_buttons_alone(self):

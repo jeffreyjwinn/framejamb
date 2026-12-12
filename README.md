@@ -18,8 +18,8 @@ the menu.
 
 - **Frame width**, 0–100 px on every side of the app's area
 - **Title bar height**, 5–100 px or the theme's own; when there is less than
-  16 px for the window buttons they become small symbols: a dash to minimise, a
-  ring to maximise and a red dot to close
+  16 px for the window buttons they are drawn as plain − □ × symbols from your
+  icon theme, scaled to fit
 - **Title text size**: the system's, a size you pick, or shrunk to fit the title bar
   (with a frame in the title bar's colour, frame and bar count as one band)
 - **Frame colour**: the title bar's colour (one solid frame) or any colours you pick
@@ -115,8 +115,8 @@ settings are kept for next time.
   them below the 16 px icon size). With a frame in the title bar's colour, the
   buttons use the whole band, frame and bar together; when that band (or the bar
   alone, with a separate frame colour) is under 16 px, Framejamb draws the
-  buttons as symbols that fill it: a dash to minimise, a ring to maximise, a red
-  dot to close and a plain dot for the window menu.
+  buttons with your icon theme's − □ × symbols (and a ⌄ for the window menu),
+  scaled to fit; close turns red under the pointer.
 - Apps that draw their own title bar pick up changes when they are restarted
   (GTK reads `~/.config/gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` at start-up).
 

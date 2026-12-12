@@ -255,9 +255,8 @@ class FrameWindow(Gtk.ApplicationWindow):
         T = 0 if self.title_default.get_active() else self.title.value
         notes = []
         if T and model.title_band(self.settings()) < model.ICON_SIZE:
-            notes.append("The window buttons are shown as small symbols (\u2013 minimise, "
-                         "\u25cb maximise, red dot close); the theme's own buttons need "
-                         f"{model.ICON_SIZE} px"
+            notes.append("The window buttons are drawn as plain \u2212 \u25a1 \u00d7 symbols; "
+                         f"the theme's own buttons need {model.ICON_SIZE} px"
                          + (" of frame + title bar." if self.match.get_active() else " of title bar."))
         size = self._font_size()
         if T and size != model.FIT:
