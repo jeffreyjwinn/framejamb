@@ -46,25 +46,67 @@ running Cinnamon.
 
 ## Install
 
-**Debian, Ubuntu, Linux Mint**: download the `.deb` from the
-[releases page](https://github.com/jeffreyjwinn/framejamb/releases), then:
+### From the .deb (Debian, Ubuntu, Linux Mint)
+
+Download `framejamb_0.1.0_all.deb` from the
+[latest release](https://github.com/jeffreyjwinn/framejamb/releases/latest),
+then install it with apt, which also pulls in anything missing:
 
 ```sh
+cd ~/Downloads
 sudo apt install ./framejamb_0.1.0_all.deb
 ```
 
-**From source**:
+Or download and install in one go from a terminal:
 
 ```sh
-sudo make install PREFIX=/usr     # for everyone, with the System Settings entry
-make install PREFIX=~/.local      # just for you (no System Settings entry)
+wget https://github.com/jeffreyjwinn/framejamb/releases/download/v0.1.0/framejamb_0.1.0_all.deb
+sudo apt install ./framejamb_0.1.0_all.deb
 ```
 
-Then open **Framejamb** from System Settings or the menu, or run `framejamb`.
+The `./` matters: without it apt looks for a package named `framejamb` in its
+repositories instead of the file.
+
+### From source
+
+```sh
+git clone https://github.com/jeffreyjwinn/framejamb.git
+cd framejamb
+sudo make install PREFIX=/usr     # for everyone, with the System Settings entry
+make install PREFIX=~/.local      # or: just for you (no System Settings entry)
+```
+
+To build the .deb yourself instead, run `make deb`; it is
+written to `dist/`.
+
+### First run
+
+Open **Framejamb** from **System Settings › Appearance**, from the menu, or by
+running `framejamb`. Move the sliders: the frame changes on every open window as
+you go, and is applied again each time you log in (untick *Apply the frame when
+I log in* if you would rather turn it on yourself). If the System Settings entry
+does not appear straight away, close and reopen System Settings.
 
 Framejamb installs a small Cinnamon extension (`framejamb@jeffreyjwinn.github.io`)
 that does the work inside Cinnamon; it is switched on the first time you apply a
-frame and off again by **Revert**.
+frame and off again by **Revert**. You do not need to enable it yourself.
+
+### Upgrade
+
+Install the new `.deb` the same way; your settings are kept.
+
+### Uninstall
+
+Click **Revert** first (or run `framejamb revert`) so that your windows go back
+to the theme's frames and your title font is restored, then:
+
+```sh
+sudo apt remove framejamb          # if installed from the .deb
+sudo make uninstall PREFIX=/usr    # if installed from source (same PREFIX as install)
+```
+
+Your settings are left in `~/.config/framejamb`; delete that folder to remove
+them too.
 
 ## Command line
 
