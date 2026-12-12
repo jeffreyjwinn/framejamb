@@ -28,8 +28,9 @@ class NumberRow:
     """A slider that snaps to ``step`` and a number box that takes any value,
     sharing one adjustment."""
 
-    def __init__(self, lo, hi, value, step, unit, on_change, marks=()):
+    def __init__(self, lo, hi, value, step, unit, on_change, marks=(), fractional=False):
         self.step = step
+        self.fractional = fractional
         self.adj = Gtk.Adjustment(value=value, lower=lo, upper=hi,
                                   step_increment=step, page_increment=step * 2)
         self.scale = Gtk.Scale(orientation=Gtk.Orientation.HORIZONTAL, adjustment=self.adj)
@@ -41,13 +42,17 @@ class NumberRow:
         self.scale.connect("change-value", self._snap)
         self.spin = Gtk.SpinButton(adjustment=self.adj, climb_rate=1, digits=0)
         self.spin.set_numeric(True)
+        if fractional:  # show 7.5 as 7.5 but 8 as 8
+            self.spin.set_digits(1)
+            self.spin.connect("output", self._output)
         self.spin.set_width_chars(4)
         self.unit = Gtk.Label(label=unit, xalign=0)
         self.box = Gtk.Box(spacing=8)
         self.box.pack_start(self.scale, True, True, 0)
         self.box.pack_start(self.spin, False, False, 0)
         self.box.pack_start(self.unit, False, False, 0)
-        self.adj.connect("value-changed", lambda *_: on_change())
+        self._quiet = False
+        self.adj.connect("value-changed", lambda *_: None if self._quiet else on_change())
 
     def _snap(self, scale, scroll, value):
         lo, hi = self.adj.get_lower(), self.adj.get_upper()
@@ -59,9 +64,22 @@ class NumberRow:
             self.adj.set_value(v)
         return True
 
+    def _output(self, spin):
+        spin.set_text(f"{spin.get_adjustment().get_value():g}")
+        return True
+
     @property
     def value(self):
-        return int(round(self.adj.get_value()))
+        v = round(self.adj.get_value() * 2) / 2 if self.fractional else round(self.adj.get_value())
+        return int(v) if v == int(v) else v
+
+    def show_value(self, v):
+        """Display ``v`` without it counting as a change by the user."""
+        self._quiet = True
+        try:
+            self.adj.set_value(v)
+        finally:
+            self._quiet = False
 
     def set_lower(self, lo):
         self.adj.set_lower(lo)
@@ -139,8 +157,9 @@ class FrameWindow(Gtk.ApplicationWindow):
         self.font_mode.connect("changed", self._on_font_mode)
         cur_size = f if isinstance(f, (int, float)) else desktop.font_size(self.base_font)
         self.font = NumberRow(model.FONT_MIN, model.FONT_MAX, cur_size, 1, "pt",
-                              self._on_font_changed, marks=range(5, model.FONT_MAX + 1, 5))
-        self.font.set_sensitive(self.font_mode.get_active_id() == "custom")
+                              self._on_font_changed, marks=range(5, model.FONT_MAX + 1, 5),
+                              fractional=True)
+        self.font.scale.set_tooltip_text("Drag to choose a size; this switches to \u201cCustom size\u201d")
         tf.pack_start(self.font.box, True, True, 0)
         grid.attach(tf, 1, r, 1, 1)
         grid.attach(self.font_mode, 2, r, 1, 1)
@@ -220,6 +239,7 @@ class FrameWindow(Gtk.ApplicationWindow):
         buttons.pack_end(close, False, False, 0)
         grid.attach(buttons, 0, r, 3, 1)
 
+        self._show_font_size()
         self._update_title_note()
         self.set_status("Changes apply as you adjust." if state.get("applied")
                         else "Not applied yet: adjust anything to apply.")
@@ -271,19 +291,38 @@ class FrameWindow(Gtk.ApplicationWindow):
     # -------------------------------------------------------------- events
     def _on_title_default(self, btn):
         self.title.set_sensitive(not btn.get_active())
+        self._show_font_size()
         self._update_title_note()
         self.changed()
 
     def _on_title_changed(self):
         if not self._loading:
+            self._show_font_size()
             self._update_title_note()
         self.changed()
 
+    def _show_font_size(self):
+        """In system and fit modes the size row shows the size that will be used."""
+        mode = self.font_mode.get_active_id()
+        if mode == "custom":
+            return
+        T = 0 if self.title_default.get_active() else self.title.value
+        size = self.desktop.font_size(self.base_font)
+        if mode == "fit" and T:
+            size = min(size, self.desktop.fit_font_size(self.base_font, T))
+        self.font.show_value(size)
+
     def _on_font_mode(self, combo):
-        self.font.set_sensitive(combo.get_active_id() == "custom")
-        self._on_font_changed()
+        self._show_font_size()
+        if not self._loading:
+            self._update_title_note()
+        self.changed()
 
     def _on_font_changed(self):
+        # touching the size means the user wants that size
+        if self.font_mode.get_active_id() != "custom" and not self._loading:
+            self.font_mode.set_active_id("custom")  # applies via _on_font_mode
+            return
         if not self._loading:
             self._update_title_note()
         self.changed()
