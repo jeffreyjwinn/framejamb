@@ -9,22 +9,26 @@ framejamb \- adjust the window frame on the Cinnamon desktop
 .B framejamb
 sets the width of window frames, the height of title bars and the frame
 colour for Cinnamon's window manager (Muffin 6.x).
-It builds a small theme on top of a GTK theme you choose and switches to it.
-With no command it opens the settings window, where changes apply live.
+It works on top of whatever theme is chosen in System Settings and follows
+when the theme changes: a Cinnamon extension installed with it
+(framejamb@framejamb.github.io) loads Framejamb's stylesheet into the window
+manager.  With no command it opens the settings window, where changes apply
+live.  The settings window is also listed in System Settings.
 .SH COMMANDS
 .TP
 .B apply
 Apply settings.  Options that are not given keep their last value.
 .TP
 .B status
-Show the current themes, title font and Framejamb settings.
+Show the current theme, title font, extension and Framejamb settings.
 .TP
 .B revert
-Restore the GTK theme, window theme and title font from before Framejamb was
-first applied, and remove everything Framejamb created.
+Turn Framejamb off: remove its stylesheets, restore the title font from before
+it was first applied, and switch the extension off.  Settings are kept.
 .TP
-.B themes
-List the GTK themes that can be used as a base.
+.B refresh
+Rebuild the stylesheet for the current theme.  The extension runs this when the
+theme changes.
 .TP
 .B gui
 Open the settings window (the default).
@@ -56,18 +60,15 @@ uses the theme's title bar colour.
 .BI \-\-unfocused " #RRGGBB" | titlebar
 Frame colour of other windows.
 .TP
-.BI \-\-base " THEME"
-GTK theme to build on.
-.TP
 .BR \-\-csd ", " \-\-no\-csd
 Also frame apps that draw their own title bar.
 .SH FILES
 .TP
 .I ~/.config/framejamb/state.json
-Settings, and what to restore on revert.
+Settings, and the title font to restore on revert.
 .TP
-.I ~/.local/share/themes/Framejamb\-*
-The generated theme.
+.I ~/.config/framejamb/frame.css
+The frame stylesheet the extension loads.
 .TP
 .I ~/.config/gtk\-3.0/gtk.css ", " ~/.config/gtk\-4.0/gtk.css
 A marked block is added for apps that draw their own title bar.

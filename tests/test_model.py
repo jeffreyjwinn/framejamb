@@ -19,7 +19,7 @@ def rule(css, selector):
 
 class ThemeCss(unittest.TestCase):
     def css(self, **kw):
-        s = model.Settings(base="Arc-Dark", **kw).validate()
+        s = model.Settings(**kw).validate()
         return model.theme_css(s, ARC)
 
     def test_frame_is_padding_not_border(self):
@@ -54,8 +54,8 @@ class ThemeCss(unittest.TestCase):
         self.assertIn("margin-top: -100px;", rule(css, "label.title"))
 
     def test_title_band(self):
-        self.assertEqual(model.title_band(model.Settings(base="X", frame=20, title=5)), 25)
-        self.assertEqual(model.title_band(model.Settings(base="X", frame=20, title=5,
+        self.assertEqual(model.title_band(model.Settings(frame=20, title=5)), 25)
+        self.assertEqual(model.title_band(model.Settings(frame=20, title=5,
                                                          color="#ff00ff")), 5)
 
     def test_small_title_uses_dot_buttons(self):
@@ -132,16 +132,16 @@ class Validation(unittest.TestCase):
                dict(title_font_size="huge")]
         for kw in bad:
             with self.subTest(kw=kw), self.assertRaises(model.SettingsError):
-                model.Settings(base="X", **kw).validate()
+                model.Settings(**kw).validate()
 
     def test_title_zero_means_default(self):
-        model.Settings(base="X", title=0).validate()
+        model.Settings(title=0).validate()
 
     def test_fit_and_small_titles_are_valid(self):
-        model.Settings(base="X", title=model.TITLE_MIN, title_font_size=model.FIT).validate()
+        model.Settings(title=model.TITLE_MIN, title_font_size=model.FIT).validate()
 
     def test_round_trip_ignores_unknown_keys(self):
-        s = model.Settings(base="X", frame=20, title=35, title_font_size=8.0)
+        s = model.Settings(frame=20, title=35, title_font_size=8.0)
         d = s.to_dict()
         d["from_the_future"] = 1
         self.assertEqual(model.Settings.from_dict(d), s)
@@ -150,7 +150,7 @@ class Validation(unittest.TestCase):
 class UserCss(unittest.TestCase):
     def test_insert_replace_remove(self):
         user = "label { color: red; }\n"
-        gtk3, _ = model.csd_css(model.Settings(base="X", frame=4), ARC)
+        gtk3, _ = model.csd_css(model.Settings(frame=4), ARC)
         once = model.with_managed(user, gtk3)
         twice = model.with_managed(once, gtk3)
         self.assertEqual(once, twice)
@@ -158,8 +158,8 @@ class UserCss(unittest.TestCase):
         self.assertEqual(model.with_managed(once, ""), user)
 
     def test_csd_off_or_zero_frame_writes_nothing(self):
-        self.assertEqual(model.csd_css(model.Settings(base="X", frame=4, csd=False), ARC), ("", ""))
-        self.assertEqual(model.csd_css(model.Settings(base="X", frame=0), ARC), ("", ""))
+        self.assertEqual(model.csd_css(model.Settings(frame=4, csd=False), ARC), ("", ""))
+        self.assertEqual(model.csd_css(model.Settings(frame=0), ARC), ("", ""))
 
 
 class Snap(unittest.TestCase):
@@ -183,16 +183,15 @@ class Cli(unittest.TestCase):
 
 
 
-class Names(unittest.TestCase):
-    def test_generated_names(self):
+class LegacyNames(unittest.TestCase):
+    def test_legacy_theme_names(self):
         from framejamb import desktop
-        name = desktop.theme_name("Arc-Dark", 3)
-        self.assertEqual(name, "Arc-Dark (Framejamb 3)")
-        for n in (name, name + desktop.SWITCH_SUFFIX, "Framejamb-4af80fd1-9683127532",
-                  "Framejamb-4af80fd1-9683127532-b", "Framejamb-revert-12"):
-            self.assertTrue(desktop.is_generated(n), n)
+        for n in ("Arc-Dark (Framejamb 3)", "Arc-Dark (Framejamb 3) (switching)",
+                  "Framejamb-4af80fd1-9683127532", "Framejamb-4af80fd1-9683127532-b",
+                  "Framejamb-revert-12"):
+            self.assertTrue(desktop.is_legacy_theme(n), n)
         for n in ("Arc-Dark", "Adwaita", "My (Framejamb) theme", ""):
-            self.assertFalse(desktop.is_generated(n), n)
+            self.assertFalse(desktop.is_legacy_theme(n), n)
 
 if __name__ == "__main__":
     unittest.main()

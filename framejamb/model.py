@@ -56,7 +56,6 @@ class Settings:
     title: int = 0
     color: str = TITLEBAR
     unfocused: str = TITLEBAR
-    base: str = ""
     csd: bool = True
     title_font_size: float | str | None = None
 
@@ -73,8 +72,6 @@ class Settings:
         f = self.title_font_size
         if f is not None and f != FIT and not (isinstance(f, (int, float)) and FONT_MIN <= f <= FONT_MAX):
             raise SettingsError(f"title text size must be {FONT_MIN}-{FONT_MAX} pt, '{FIT}' or default, got {f!r}")
-        if not self.base:
-            raise SettingsError("no base theme given")
         return self
 
     def to_dict(self):
@@ -127,7 +124,8 @@ def title_band(s):
 
 
 def theme_css(s, tb):
-    """CSS appended to the base theme's gtk.css for server-side decorations."""
+    """CSS for server-side decorations, loaded into Cinnamon's window manager
+    above the current theme (priority USER + 100) by the Framejamb extension."""
     w = s.frame
     col, uncol = resolve_colors(s, tb)
     pt, pr, pb, pl = tb.padding

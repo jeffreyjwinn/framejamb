@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+# Framejamb's entry in Cinnamon's System Settings (Appearance): opens the
+# Framejamb settings window.  Copyright (C) 2026 Framejamb developers.
+# GPL-3.0-or-later.
+
+import os
+
+from SettingsWidgets import SidePage
+
+FRAMEJAMB = "@BINDIR@/framejamb"
+
+
+class Module:
+    comment = "Window frame width, title bar height and title text size"
+    name = "framejamb"
+    category = "appear"
+
+    def __init__(self, content_box):
+        keywords = "frame, border, window, title bar, titlebar, decoration, framejamb"
+        self.sidePage = SidePage("Framejamb", "io.github.framejamb.Framejamb", keywords,
+                                 content_box, is_standalone=True, exec_name=FRAMEJAMB)
+
+    def _loadCheck(self):
+        return os.access(FRAMEJAMB, os.X_OK)
+
+    def on_module_selected(self):
+        pass

@@ -9,7 +9,8 @@
     <p>
       Framejamb sets how thick window frames are, how tall title bars are, and
       what colour the frame is, on the Cinnamon desktop. Changes apply live as
-      you adjust them, on top of the GTK theme you already use.
+      you adjust them, on top of whichever theme you choose, and follow when
+      you change the theme.
     </p>
     <ul>
       <li>Frame width from 0 to 100 px on every side</li>

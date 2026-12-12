@@ -7,8 +7,12 @@ each window, how tall the title bar is, and what colour the frame is.
 
 Cinnamon's own settings can't do this. Cinnamon 6's window manager (Muffin) no longer
 reads window-border themes, so the "Window borders" option has no effect on frame
-size. Framejamb builds a small theme on top of the GTK theme you already use and
-switches to it. Changes apply live as you move the sliders.
+size. Framejamb is not a theme: it works on top of whatever theme you choose in
+System Settings › Themes, and follows when you change it. Changes apply live as
+you move the sliders.
+
+Once installed, Framejamb appears in **System Settings** (under Appearance) and in
+the menu.
 
 ## Features
 
@@ -20,9 +24,10 @@ switches to it. Changes apply live as you move the sliders.
   (with a frame in the title bar's colour, frame and bar count as one band)
 - **Frame colour**: the title bar's colour (one solid frame) or any colours you pick
   for focused and other windows
-- Works on top of any GTK 3 theme (tested with Arc, Adapta and Orchis)
+- Works on top of any GTK 3 theme, including GTK's built-in Adwaita (tested
+  with Adwaita, Arc, Adapta and Orchis); switch themes freely
 - Optionally gives apps that draw their own title bar (GNOME apps) a matching edge
-- **Revert** restores your theme and title font exactly as they were
+- **Revert** turns it off: the theme's own frames, and your title font as it was
 - A command-line interface for scripts
 
 The sliders move in 5 px steps; the number boxes accept any value.
@@ -47,11 +52,15 @@ sudo apt install ./framejamb_0.1.0_all.deb
 **From source**:
 
 ```sh
-make install PREFIX=~/.local      # just for you
-sudo make install                 # for everyone, into /usr/local
+sudo make install PREFIX=/usr     # for everyone, with the System Settings entry
+make install PREFIX=~/.local      # just for you (no System Settings entry)
 ```
 
-Then open **Framejamb** from the menu, or run `framejamb`.
+Then open **Framejamb** from System Settings or the menu, or run `framejamb`.
+
+Framejamb installs a small Cinnamon extension (`framejamb@framejamb.github.io`)
+that does the work inside Cinnamon; it is switched on the first time you apply a
+frame and off again by **Revert**.
 
 ## Command line
 
@@ -61,7 +70,6 @@ framejamb apply --frame 10 --title 36       # 10 px frame, 36 px title bar
 framejamb apply --frame 0 --title 10 --title-font-size fit
 framejamb apply --color '#5294e2' --unfocused '#2b303b'
 framejamb apply --color titlebar --unfocused titlebar
-framejamb apply --base Orchis-Dark
 framejamb status
 framejamb revert
 ```
@@ -70,38 +78,31 @@ Options left out of `apply` keep their last value. See `man framejamb`.
 
 ## How it works
 
-Muffin takes frame geometry from the GTK theme's CSS: the `window.ssd decoration`
-node sets the sides and bottom, and `headerbar.titlebar` sets the title bar.
-Framejamb:
+Muffin takes frame geometry from GTK CSS: the `window.ssd decoration` node sets
+the sides and bottom, and `headerbar.titlebar` sets the title bar. It reads that
+CSS through GTK style contexts, which combine the theme with any other style
+provider added to the screen.
 
-1. reads the base theme's title bar colours and padding through GTK, the same way
-   Muffin does;
-2. writes a theme such as `~/.local/share/themes/Arc-Dark (Framejamb 3)` that
-   links to every file of
-   the base theme and appends a short stylesheet;
-3. switches to it.
-
-Two details make this reliable:
-
-- **A new theme name every time.** Muffin caches stylesheets by theme name, so
-  every apply uses a name that has never been loaded (the number goes up).
-  Only the latest one is kept, so Cinnamon's theme list shows a single entry.
-- **A two-step switch.** Muffin reloads when the GTK theme setting changes, but
-  reads the theme name from XSETTINGS, which another process updates from the same
-  setting. Muffin usually wins that race and reloads the old theme. So Framejamb
-  sets one name, waits for XSETTINGS to catch up, then sets a second name for the
-  same files. Muffin's second reload is correct whichever name it reads. The
-  first name is a temporary link, removed once the switch is done.
+1. Framejamb reads the current theme's title bar colours and padding through GTK,
+   the same way Muffin does, and writes a short stylesheet to
+   `~/.config/framejamb/frame.css`.
+2. The Framejamb Cinnamon extension, running inside Cinnamon, loads that file as
+   a style provider above the theme and tells Muffin to restyle its frames, the
+   same thing Muffin does when the theme changes. It reloads the file whenever
+   it changes.
+3. When you pick another theme, the extension runs `framejamb refresh`, which
+   reads the new theme's colours and rewrites the file.
 
 Files Framejamb writes:
 
 | Path | What |
 | --- | --- |
-| `~/.local/share/themes/<base> (Framejamb N)` | the generated theme (replaced on each apply) |
-| `~/.config/framejamb/state.json` | your settings, and what to restore |
+| `~/.config/framejamb/frame.css` | the frame stylesheet the extension loads |
+| `~/.config/framejamb/state.json` | your settings, and the title font to restore |
 | `~/.config/gtk-3.0/gtk.css`, `~/.config/gtk-4.0/gtk.css` | a marked block for apps that draw their own title bar; nothing else in these files is changed |
 
-`framejamb revert` removes all of these and restores your previous theme.
+`framejamb revert` removes the stylesheets and switches the extension off; your
+settings are kept for next time.
 
 ## Limitations
 
@@ -114,8 +115,8 @@ Files Framejamb writes:
   alone, with a separate frame colour) is under 16 px, Framejamb draws the
   buttons as symbols that fill it: a dash to minimise, a ring to maximise, a red
   dot to close and a plain dot for the window menu.
-- Changing the GTK theme in Cinnamon's settings replaces Framejamb's theme. Apply
-  again, or pick the new theme as Framejamb's base.
+- Apps that draw their own title bar pick up a changed frame colour when they
+  are restarted (GTK reads `~/.config/gtk-3.0/gtk.css` at start-up).
 
 ## Development
 

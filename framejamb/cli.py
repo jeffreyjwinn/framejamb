@@ -57,13 +57,13 @@ def build_parser():
                    help="frame colour of the focused window")
     a.add_argument("--unfocused", type=_color, metavar="#RRGGBB|titlebar",
                    help="frame colour of other windows")
-    a.add_argument("--base", metavar="THEME", help="GTK theme to build on")
     a.add_argument("--csd", action=argparse.BooleanOptionalAction, default=None,
                    help="also frame apps that draw their own title bar")
 
     sub.add_parser("status", help="show the current state")
-    sub.add_parser("revert", help="restore the theme and title font from before Framejamb")
-    sub.add_parser("themes", help="list themes that can be used as a base")
+    sub.add_parser("revert", help="turn Framejamb off: the theme's own frames and title font")
+    sub.add_parser("refresh", help="rebuild the frame for the current theme "
+                                   "(run by the Cinnamon extension when the theme changes)")
     sub.add_parser("gui", help="open the settings window (the default)")
     return p
 
@@ -81,50 +81,55 @@ def main(argv=None):
         print(f"framejamb: {e}", file=sys.stderr)
         return 2
 
-    if args.command == "themes":
-        print("\n".join(desktop.base_themes()))
-        return 0
-
     if args.command == "status":
         st = desktop.status()
         s = st["settings"]
-        print(f"GTK theme      : {st['gtk_theme']}")
-        print(f"window theme   : {st['wm_theme']}")
+        ext = ("enabled" if st["extension_enabled"] else "installed, not enabled") \
+            if st["extension_installed"] else "NOT INSTALLED"
+        print(f"theme          : {st['gtk_theme']}")
         print(f"title font     : {st['titlebar_font']}")
+        print(f"extension      : {ext}")
         if not st["applied"]:
-            print("framejamb      : not applied")
+            print("framejamb      : off")
             return 0
         print(f"frame          : {s['frame']} px")
         print(f"title bar      : {str(s['title']) + ' px' if s['title'] else 'theme default'}")
         print(f"colours        : focused {s['color']}, others {s['unfocused']}")
-        print(f"base theme     : {s['base']}")
         print(f"own-titlebar   : {'framed' if s['csd'] else 'left alone'}")
-        o = st["original"] or {}
-        font = f" and title font {o.get('titlebar_font')}" if st["font_managed"] else ""
-        print(f"revert restores: theme {o.get('gtk_theme')}{font}")
+        if st["font_managed"]:
+            print(f"revert restores: title font {(st['original'] or {}).get('titlebar_font')}")
         return 0
 
-    if args.command == "revert":
-        ok, msg = desktop.revert_blocking()
-        print(msg)
-        return 0 if ok else 1
+    try:
+        if args.command == "revert":
+            print(desktop.revert_now())
+            return 0
+        if args.command == "refresh":
+            print(desktop.refresh())
+            return 0
+    except RuntimeError as e:
+        print(f"framejamb: {e}", file=sys.stderr)
+        return 1
 
     # apply
     s = desktop.current_settings()
-    for field in ("frame", "title", "color", "unfocused", "base", "csd"):
+    for field in ("frame", "title", "color", "unfocused", "csd"):
         v = getattr(args, field)
         if v is not None:
             setattr(s, field, v)
     if args.title_font_size is not None:
         s.title_font_size = None if args.title_font_size == "default" else args.title_font_size
     try:
-        ok, msg = desktop.apply_blocking(s)
+        msg = desktop.apply_now(s)
     except model.SettingsError as e:
         print(f"framejamb: {e}", file=sys.stderr)
         return 2
+    except RuntimeError as e:
+        print(f"framejamb: {e}", file=sys.stderr)
+        return 1
     title = f"{s.title} px" if s.title else "theme default"
-    print(f"frame {s.frame} px, title bar {title}, base {s.base}: {msg}")
-    return 0 if ok else 1
+    print(f"frame {s.frame} px, title bar {title}, on {desktop.current_theme()}: {msg}")
+    return 0
 
 
 if __name__ == "__main__":

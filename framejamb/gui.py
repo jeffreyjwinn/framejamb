@@ -179,7 +179,7 @@ class FrameWindow(Gtk.ApplicationWindow):
         grid.attach(self.match, 1, r, 2, 1)
         r += 1
         try:
-            tb = desktop.probe_titlebar(s.base)
+            tb = desktop.probe_titlebar(desktop.current_theme())
         except Exception:
             tb = model.TitlebarStyle()
         self.color = Gtk.ColorButton.new_with_rgba(_rgba(s.color, tb.color))
@@ -198,17 +198,14 @@ class FrameWindow(Gtk.ApplicationWindow):
         grid.attach(cb, 1, r, 2, 1)
         r += 1
 
-        # base theme
-        label("Based on theme", "The GTK theme whose look the frame is added to")
-        self.base = Gtk.ComboBoxText()
-        themes = desktop.base_themes()
-        if s.base not in themes:
-            themes.insert(0, s.base)
-        for t in themes:
-            self.base.append(t, t)
-        self.base.set_active_id(s.base)
-        self.base.connect("changed", self.changed)
-        grid.attach(self.base, 1, r, 2, 1)
+        # the theme it builds on: whatever is chosen in System Settings
+        label("Theme", "Framejamb works on top of the theme chosen in System Settings")
+        self.theme_label = Gtk.Label(xalign=0)
+        self.theme_label.set_line_wrap(True)
+        grid.attach(self.theme_label, 1, r, 2, 1)
+        self._iface = desktop.iface()
+        self._iface.connect("changed::gtk-theme", lambda *_: self._show_theme())
+        self._show_theme()
         r += 1
 
         self.csd = Gtk.CheckButton(label="Also frame apps that draw their own title bar")
@@ -230,7 +227,7 @@ class FrameWindow(Gtk.ApplicationWindow):
         about = Gtk.Button(label="About")
         about.connect("clicked", self._on_about)
         revert = Gtk.Button(label="Revert to original")
-        revert.set_tooltip_text("Restore the theme and title font from before Framejamb was first used")
+        revert.set_tooltip_text("Turn Framejamb off: the theme's own frames and the title font from before")
         revert.connect("clicked", self._on_revert)
         close = Gtk.Button(label="Close")
         close.connect("clicked", lambda *_: self.close())
@@ -282,7 +279,6 @@ class FrameWindow(Gtk.ApplicationWindow):
         s = model.Settings(
             frame=self.frame.value,
             title=0 if self.title_default.get_active() else self.title.value,
-            base=self.base.get_active_id() or "",
             csd=self.csd.get_active(),
             title_font_size=self._font_size())
         if self.match.get_active():
@@ -394,6 +390,12 @@ class FrameWindow(Gtk.ApplicationWindow):
         except Exception as e:
             self._busy = False
             self.set_status(f"Could not revert: {e}", error=True)
+
+    def _show_theme(self):
+        name = GLib.markup_escape_text(self.desktop.current_theme())
+        self.theme_label.set_markup(
+            f"<b>{name}</b>  <small>(change it in System Settings \u203a Themes; "
+            "the frame follows)</small>")
 
     def _on_about(self, *_):
         d = Gtk.AboutDialog(transient_for=self, modal=True)

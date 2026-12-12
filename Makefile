@@ -7,6 +7,12 @@ BINDIR    = $(PREFIX)/bin
 DATADIR   = $(PREFIX)/share
 PKGDATA   = $(DATADIR)/$(NAME)
 PYTHON   ?= python3
+EXT_UUID := framejamb@framejamb.github.io
+# Cinnamon only looks for extensions in ~/.local/share/cinnamon and
+# /usr/share/cinnamon, and for System Settings pages only in the latter.
+CINNAMONDIR ?= $(if $(filter $(HOME)/%,$(PREFIX)),$(DATADIR)/cinnamon,/usr/share/cinnamon)
+EXTDIR    = $(CINNAMONDIR)/extensions/$(EXT_UUID)
+CS_MODDIR = /usr/share/cinnamon/cinnamon-settings/modules
 
 DEB_ARCH  = all
 DEB_DIR   = build/deb
@@ -38,6 +44,18 @@ install:
 	install -d $(DESTDIR)$(DATADIR)/man/man1
 	gzip -9n < man/$(NAME).1 > $(DESTDIR)$(DATADIR)/man/man1/$(NAME).1.gz
 	chmod 644 $(DESTDIR)$(DATADIR)/man/man1/$(NAME).1.gz
+	install -d $(DESTDIR)$(EXTDIR)
+	install -m 644 cinnamon/extension/extension.js $(DESTDIR)$(EXTDIR)/
+	sed 's|@BINDIR@|$(BINDIR)|' cinnamon/extension/metadata.json.in > $(DESTDIR)$(EXTDIR)/metadata.json
+	chmod 644 $(DESTDIR)$(EXTDIR)/metadata.json
+ifeq ($(CINNAMONDIR),/usr/share/cinnamon)
+	install -d $(DESTDIR)$(CS_MODDIR)
+	sed 's|@BINDIR@|$(BINDIR)|' cinnamon/settings/cs_framejamb.py.in > $(DESTDIR)$(CS_MODDIR)/cs_framejamb.py
+	chmod 644 $(DESTDIR)$(CS_MODDIR)/cs_framejamb.py
+else
+	@echo "note: System Settings only loads pages from $(CS_MODDIR);"
+	@echo "      install with PREFIX=/usr (or the .deb) to get the Framejamb entry there."
+endif
 
 uninstall:
 	rm -rf $(DESTDIR)$(PKGDATA)
@@ -46,6 +64,10 @@ uninstall:
 	      $(DESTDIR)$(DATADIR)/metainfo/$(APP_ID).metainfo.xml \
 	      $(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/$(APP_ID).svg \
 	      $(DESTDIR)$(DATADIR)/man/man1/$(NAME).1.gz
+	rm -rf $(DESTDIR)$(EXTDIR)
+ifeq ($(CINNAMONDIR),/usr/share/cinnamon)
+	rm -f $(DESTDIR)$(CS_MODDIR)/cs_framejamb.py
+endif
 
 # A binary .deb built without root (dpkg-deb --root-owner-group).
 deb: test
