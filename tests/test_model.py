@@ -1,0 +1,122 @@
+import os
+import re
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from framejamb import model  # noqa: E402
+from framejamb.cli import build_parser  # noqa: E402
+
+ARC = model.TitlebarStyle(color="#2f343f", backdrop_color="#323843", padding=(0, 3, 0, 3))
+
+
+def rule(css, selector):
+    """Body of the first rule whose selector list ends with ``selector``."""
+    m = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    return m.group(1) if m else None
+
+
+class ThemeCss(unittest.TestCase):
+    def css(self, **kw):
+        s = model.Settings(base="Arc-Dark", **kw).validate()
+        return model.theme_css(s, ARC)
+
+    def test_frame_is_padding_not_border(self):
+        body = rule(self.css(frame=10), "window.ssd decoration")
+        self.assertIn("border-width: 0;", body)
+        self.assertIn("padding: 0 10px 10px 10px;", body)
+
+    def test_titlebar_colour_by_default(self):
+        css = self.css(frame=6)
+        self.assertIn("background-color: #2f343f;", rule(css, "window.ssd decoration"))
+        self.assertIn("background-color: #323843;", rule(css, "window.ssd decoration:backdrop"))
+
+    def test_custom_colours(self):
+        css = self.css(frame=6, color="#ff00ff", unfocused="#00ffff")
+        self.assertIn("#ff00ff", rule(css, "window.ssd decoration"))
+        self.assertIn("inset 0 6px #00ffff", rule(css, "window.ssd headerbar.titlebar:backdrop"))
+
+    def test_titlebar_padding_adds_theme_padding(self):
+        body = rule(self.css(frame=5), "window.ssd headerbar.titlebar")
+        self.assertIn("padding: 5px 8px 0px 8px;", body)
+
+    def test_title_height_sets_min_height_and_compacts_buttons(self):
+        css = self.css(frame=0, title=40)
+        self.assertIn("min-height: 40px;", rule(css, "window.ssd headerbar.titlebar"))
+        self.assertIn("button.titlebutton image", css)
+
+    def test_theme_default_title_leaves_height_and_buttons_alone(self):
+        css = self.css(frame=6)
+        self.assertNotIn("min-height", rule(css, "window.ssd headerbar.titlebar"))
+        self.assertNotIn("button.titlebutton", css)
+
+    def test_zero_frame_keeps_theme_corners(self):
+        css = self.css(frame=0)
+        self.assertNotIn("border-radius", css)
+        self.assertNotIn("box-shadow", css)
+
+    def test_maximized_has_no_frame(self):
+        css = self.css(frame=12)
+        self.assertIn("padding: 0;", rule(css, "window.ssd.fullscreen decoration:backdrop"))
+        self.assertIn("padding: 0px 3px 0px 3px;",
+                      rule(css, "window.ssd.fullscreen headerbar.titlebar:backdrop"))
+
+    def test_block_is_marked(self):
+        css = self.css(frame=6)
+        self.assertIn(model.BEGIN_MARK, css)
+        self.assertIn(model.END_MARK, css)
+
+
+class Validation(unittest.TestCase):
+    def test_limits(self):
+        bad = [dict(frame=-1), dict(frame=model.FRAME_MAX + 1), dict(title=10),
+               dict(title=model.TITLE_MAX + 1), dict(color="red"), dict(title_font_size=2)]
+        for kw in bad:
+            with self.subTest(kw=kw), self.assertRaises(model.SettingsError):
+                model.Settings(base="X", **kw).validate()
+
+    def test_title_zero_means_default(self):
+        model.Settings(base="X", title=0).validate()
+
+    def test_round_trip_ignores_unknown_keys(self):
+        s = model.Settings(base="X", frame=20, title=35, title_font_size=8.0)
+        d = s.to_dict()
+        d["from_the_future"] = 1
+        self.assertEqual(model.Settings.from_dict(d), s)
+
+
+class UserCss(unittest.TestCase):
+    def test_insert_replace_remove(self):
+        user = "label { color: red; }\n"
+        gtk3, _ = model.csd_css(model.Settings(base="X", frame=4), ARC)
+        once = model.with_managed(user, gtk3)
+        twice = model.with_managed(once, gtk3)
+        self.assertEqual(once, twice)
+        self.assertEqual(once.count(model.BEGIN_MARK), 1)
+        self.assertEqual(model.with_managed(once, ""), user)
+
+    def test_csd_off_or_zero_frame_writes_nothing(self):
+        self.assertEqual(model.csd_css(model.Settings(base="X", frame=4, csd=False), ARC), ("", ""))
+        self.assertEqual(model.csd_css(model.Settings(base="X", frame=0), ARC), ("", ""))
+
+
+class Snap(unittest.TestCase):
+    def test_snap(self):
+        self.assertEqual(model.snap(12), 10)
+        self.assertEqual(model.snap(13), 15)
+        self.assertEqual(model.snap(3, lo=19, hi=100), 19)
+        self.assertEqual(model.snap(250, hi=100), 100)
+
+
+class Cli(unittest.TestCase):
+    def test_parse_apply(self):
+        a = build_parser().parse_args(
+            ["apply", "--frame", "10", "--title", "default", "--color", "FF00ff",
+             "--title-font-size", "8", "--no-csd"])
+        self.assertEqual((a.frame, a.title, a.color, a.title_font_size, a.csd),
+                         (10, 0, "#ff00ff", 8.0, False))
+
+
+if __name__ == "__main__":
+    unittest.main()

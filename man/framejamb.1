@@ -1,0 +1,74 @@
+.TH FRAMEJAMB 1 "December 2026" "framejamb 0.1.0" "User Commands"
+.SH NAME
+framejamb \- adjust the window frame on the Cinnamon desktop
+.SH SYNOPSIS
+.B framejamb
+.RI [ command ]
+.RI [ options ]
+.SH DESCRIPTION
+.B framejamb
+sets the width of window frames, the height of title bars and the frame
+colour for Cinnamon's window manager (Muffin 6.x).
+It builds a small theme on top of a GTK theme you choose and switches to it.
+With no command it opens the settings window, where changes apply live.
+.SH COMMANDS
+.TP
+.B apply
+Apply settings.  Options that are not given keep their last value.
+.TP
+.B status
+Show the current themes, title font and Framejamb settings.
+.TP
+.B revert
+Restore the GTK theme, window theme and title font from before Framejamb was
+first applied, and remove everything Framejamb created.
+.TP
+.B themes
+List the GTK themes that can be used as a base.
+.TP
+.B gui
+Open the settings window (the default).
+.SH APPLY OPTIONS
+.TP
+.BI \-\-frame " PX"
+Frame width on every side, 0\(en100.
+.TP
+.BI \-\-title " PX" | default
+Title bar height, 16\(en100, or the theme's own.  The lowest possible height
+depends on the title text size.
+.TP
+.BI \-\-title\-font\-size " PT" | default
+Size of the window title text, or leave the system font alone.
+.TP
+.BI \-\-color " #RRGGBB" | titlebar
+Frame colour of the focused window;
+.B titlebar
+uses the theme's title bar colour.
+.TP
+.BI \-\-unfocused " #RRGGBB" | titlebar
+Frame colour of other windows.
+.TP
+.BI \-\-base " THEME"
+GTK theme to build on.
+.TP
+.BR \-\-csd ", " \-\-no\-csd
+Also frame apps that draw their own title bar.
+.SH FILES
+.TP
+.I ~/.config/framejamb/state.json
+Settings, and what to restore on revert.
+.TP
+.I ~/.local/share/themes/Framejamb\-*
+The generated theme.
+.TP
+.I ~/.config/gtk\-3.0/gtk.css ", " ~/.config/gtk\-4.0/gtk.css
+A marked block is added for apps that draw their own title bar.
+.SH EXAMPLES
+.nf
+framejamb apply \-\-frame 10 \-\-title 36
+framejamb apply \-\-frame 0 \-\-title 16 \-\-title\-font\-size 7
+framejamb revert
+.fi
+.SH SEE ALSO
+.UR https://github.com/framejamb/framejamb
+.UE

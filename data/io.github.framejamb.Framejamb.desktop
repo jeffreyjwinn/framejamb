@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Framejamb
+GenericName=Window Frame Settings
+Comment=Adjust window frame width, title bar height and frame colour
+Exec=framejamb
+Icon=io.github.framejamb.Framejamb
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=window;frame;border;title bar;titlebar;decoration;theme;cinnamon;
+OnlyShowIn=X-Cinnamon;
+StartupNotify=true

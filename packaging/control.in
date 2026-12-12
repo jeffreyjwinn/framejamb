@@ -1,0 +1,17 @@
+Package: framejamb
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: The Framejamb developers <framejamb@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-3.0, gir1.2-pango-1.0
+Recommends: cinnamon (>= 6.0)
+Section: x11
+Priority: optional
+Homepage: https://github.com/framejamb/framejamb
+Description: adjust the window frame on the Cinnamon desktop
+ Framejamb sets how thick window frames are, how tall title bars are, and
+ what colour the frame is, for Cinnamon's window manager. Changes apply
+ live, on top of the GTK theme already in use, and can be reverted with
+ one click.
+ .
+ It provides a settings window and a command line interface.

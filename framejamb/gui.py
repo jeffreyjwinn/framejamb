@@ -1,0 +1,372 @@
+"""The settings window.  Changes are applied live, shortly after you stop
+adjusting; sliders move in 5 px steps and the number boxes take any value."""
+
+import sys
+
+from . import APP_ID, APP_NAME, WEBSITE, __version__, model
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+
+APPLY_DELAY_MS = 400
+
+
+def _rgba(hexstr, fallback):
+    c = Gdk.RGBA()
+    if not (hexstr and hexstr.startswith("#") and c.parse(hexstr)):
+        c.parse(fallback)
+    return c
+
+
+def _hex(c):
+    return "#%02x%02x%02x" % (round(c.red * 255), round(c.green * 255), round(c.blue * 255))
+
+
+class NumberRow:
+    """A slider that snaps to ``step`` and a number box that takes any value,
+    sharing one adjustment."""
+
+    def __init__(self, lo, hi, value, step, unit, on_change, marks=()):
+        self.step = step
+        self.adj = Gtk.Adjustment(value=value, lower=lo, upper=hi,
+                                  step_increment=step, page_increment=step * 2)
+        self.scale = Gtk.Scale(orientation=Gtk.Orientation.HORIZONTAL, adjustment=self.adj)
+        self.scale.set_draw_value(False)
+        self.scale.set_hexpand(True)
+        self.scale.set_size_request(280, -1)
+        for m in marks:
+            self.scale.add_mark(m, Gtk.PositionType.BOTTOM, None)
+        self.scale.connect("change-value", self._snap)
+        self.spin = Gtk.SpinButton(adjustment=self.adj, climb_rate=1, digits=0)
+        self.spin.set_numeric(True)
+        self.spin.set_width_chars(4)
+        self.unit = Gtk.Label(label=unit, xalign=0)
+        self.box = Gtk.Box(spacing=8)
+        self.box.pack_start(self.scale, True, True, 0)
+        self.box.pack_start(self.spin, False, False, 0)
+        self.box.pack_start(self.unit, False, False, 0)
+        self.adj.connect("value-changed", lambda *_: on_change())
+
+    def _snap(self, scale, scroll, value):
+        lo, hi = self.adj.get_lower(), self.adj.get_upper()
+        v = model.snap(value, self.step, lo, hi)
+        # let the lower bound be reachable even when it is not a multiple of step
+        if value <= lo + self.step / 2:
+            v = lo
+        if v != self.adj.get_value():
+            self.adj.set_value(v)
+        return True
+
+    @property
+    def value(self):
+        return int(round(self.adj.get_value()))
+
+    def set_lower(self, lo):
+        self.adj.set_lower(lo)
+        if self.adj.get_value() < lo:
+            self.adj.set_value(lo)
+
+    def set_sensitive(self, on):
+        self.box.set_sensitive(on)
+
+
+class FrameWindow(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title=APP_NAME)
+        self.set_border_width(18)
+        self.set_resizable(False)
+        self.set_icon_name(APP_ID)
+        self._pending = None
+        self._busy = False
+        self._again = False
+        self._loading = True
+
+        from . import desktop
+        self.desktop = desktop
+        state = desktop.load_state()
+        s = desktop.current_settings(state)
+        # the font sizes are relative to: the one we found, if we changed it
+        self.base_font = ((state.get("original") or {}).get("titlebar_font")
+                          if state.get("font_managed") else None) or desktop.title_font()
+
+        grid = Gtk.Grid(column_spacing=16, row_spacing=14)
+        self.add(grid)
+        r = 0
+
+        def label(text, tip=None, row=None):
+            l = Gtk.Label(label=text, xalign=0)
+            if tip:
+                l.set_tooltip_text(tip)
+            grid.attach(l, 0, r if row is None else row, 1, 1)
+            return l
+
+        def note(text):
+            l = Gtk.Label(xalign=0)
+            l.set_markup(f"<small>{GLib.markup_escape_text(text)}</small>")
+            l.get_style_context().add_class("dim-label")
+            return l
+
+        # frame width
+        label("Frame width", "Thickness of the frame on every side of the app's area")
+        self.frame = NumberRow(model.FRAME_MIN, model.FRAME_MAX, s.frame, model.STEP, "px",
+                               self.changed, marks=range(0, model.FRAME_MAX + 1, 10))
+        grid.attach(self.frame.box, 1, r, 1, 1)
+        r += 1
+
+        # title bar height
+        label("Title bar height", "Height of the title bar, not counting the frame above it")
+        floor = self._title_floor(s.title_font_size)
+        self.title = NumberRow(floor, model.TITLE_MAX, s.title or max(floor, 30), model.STEP, "px",
+                               self.changed, marks=range(20, model.TITLE_MAX + 1, 10))
+        self.title.set_sensitive(bool(s.title))
+        grid.attach(self.title.box, 1, r, 1, 1)
+        self.title_default = Gtk.CheckButton(label="Theme default")
+        self.title_default.set_active(not s.title)
+        self.title_default.connect("toggled", self._on_title_default)
+        grid.attach(self.title_default, 2, r, 1, 1)
+        r += 1
+        self.title_note = note("")
+        grid.attach(self.title_note, 1, r, 2, 1)
+        r += 1
+
+        # title text size
+        label("Title text size", "Size of the window title text; smaller text allows a lower title bar")
+        cur_size = s.title_font_size or desktop.font_size(self.base_font)
+        self.font = NumberRow(model.FONT_MIN, model.FONT_MAX, cur_size, 1, "pt",
+                              self._on_font_changed, marks=range(5, model.FONT_MAX + 1, 5))
+        self.font.set_sensitive(s.title_font_size is not None)
+        grid.attach(self.font.box, 1, r, 1, 1)
+        self.font_default = Gtk.CheckButton(label="System default")
+        self.font_default.set_tooltip_text(f"Leave the window title font as it is ({self.base_font})")
+        self.font_default.set_active(s.title_font_size is None)
+        self.font_default.connect("toggled", self._on_font_default)
+        grid.attach(self.font_default, 2, r, 1, 1)
+        r += 1
+
+        # colour
+        label("Frame colour")
+        self.match = Gtk.CheckButton(label="Same as the title bar (one solid frame)")
+        self.match.set_active(s.color == model.TITLEBAR and s.unfocused == model.TITLEBAR)
+        self.match.connect("toggled", self._on_match)
+        grid.attach(self.match, 1, r, 2, 1)
+        r += 1
+        try:
+            tb = desktop.probe_titlebar(s.base)
+        except Exception:
+            tb = model.TitlebarStyle()
+        self.color = Gtk.ColorButton.new_with_rgba(_rgba(s.color, tb.color))
+        self.color.set_title("Frame colour of the focused window")
+        self.color.connect("color-set", self.changed)
+        self.uncolor = Gtk.ColorButton.new_with_rgba(_rgba(s.unfocused, tb.backdrop_color))
+        self.uncolor.set_title("Frame colour of other windows")
+        self.uncolor.connect("color-set", self.changed)
+        cb = Gtk.Box(spacing=8)
+        cb.pack_start(Gtk.Label(label="Focused window"), False, False, 0)
+        cb.pack_start(self.color, False, False, 0)
+        cb.pack_start(Gtk.Label(label="Other windows"), False, False, 12)
+        cb.pack_start(self.uncolor, False, False, 0)
+        self.color_box = cb
+        cb.set_sensitive(not self.match.get_active())
+        grid.attach(cb, 1, r, 2, 1)
+        r += 1
+
+        # base theme
+        label("Based on theme", "The GTK theme whose look the frame is added to")
+        self.base = Gtk.ComboBoxText()
+        themes = desktop.base_themes()
+        if s.base not in themes:
+            themes.insert(0, s.base)
+        for t in themes:
+            self.base.append(t, t)
+        self.base.set_active_id(s.base)
+        self.base.connect("changed", self.changed)
+        grid.attach(self.base, 1, r, 2, 1)
+        r += 1
+
+        self.csd = Gtk.CheckButton(label="Also frame apps that draw their own title bar")
+        self.csd.set_tooltip_text("Some apps (GNOME apps, for example) draw their own title bar. "
+                                  "They get an edge of the same width and colour; their title bar "
+                                  "height cannot be changed.")
+        self.csd.set_active(s.csd)
+        self.csd.connect("toggled", self.changed)
+        grid.attach(self.csd, 0, r, 3, 1)
+        r += 1
+
+        self.status = Gtk.Label(xalign=0)
+        self.status.set_line_wrap(True)
+        self.status.set_max_width_chars(60)
+        grid.attach(self.status, 0, r, 3, 1)
+        r += 1
+
+        buttons = Gtk.Box(spacing=8)
+        about = Gtk.Button(label="About")
+        about.connect("clicked", self._on_about)
+        revert = Gtk.Button(label="Revert to original")
+        revert.set_tooltip_text("Restore the theme and title font from before Framejamb was first used")
+        revert.connect("clicked", self._on_revert)
+        close = Gtk.Button(label="Close")
+        close.connect("clicked", lambda *_: self.close())
+        buttons.pack_start(about, False, False, 0)
+        buttons.pack_start(revert, False, False, 0)
+        buttons.pack_end(close, False, False, 0)
+        grid.attach(buttons, 0, r, 3, 1)
+
+        self._update_title_note()
+        self.set_status("Changes apply as you adjust." if state.get("applied")
+                        else "Not applied yet: adjust anything to apply.")
+        self._loading = False
+
+    # ------------------------------------------------------------- helpers
+    def _font_name(self, size):
+        return self.base_font if size is None else self.desktop.font_with_size(self.base_font, size)
+
+    def _title_floor(self, size):
+        return self.desktop.title_floor(self._font_name(size))
+
+    def _font_size(self):
+        return None if self.font_default.get_active() else self.font.value
+
+    def _update_title_note(self):
+        floor = self._title_floor(self._font_size())
+        self.title.set_lower(floor)
+        self.title_note.set_markup(
+            "<small>Smallest possible with this title text size: %d px. "
+            "Use a smaller title text size to go lower (down to %d px).</small>"
+            % (floor, model.TITLE_HARD_MIN))
+        self.title_note.set_sensitive(not self.title_default.get_active())
+
+    def set_status(self, text, error=False):
+        esc = GLib.markup_escape_text(text)
+        self.status.set_markup(f'<span foreground="#e05050">{esc}</span>' if error
+                               else f"<small>{esc}</small>")
+
+    def settings(self):
+        s = model.Settings(
+            frame=self.frame.value,
+            title=0 if self.title_default.get_active() else self.title.value,
+            base=self.base.get_active_id() or "",
+            csd=self.csd.get_active(),
+            title_font_size=self._font_size())
+        if self.match.get_active():
+            s.color = s.unfocused = model.TITLEBAR
+        else:
+            s.color, s.unfocused = _hex(self.color.get_rgba()), _hex(self.uncolor.get_rgba())
+        return s
+
+    # -------------------------------------------------------------- events
+    def _on_title_default(self, btn):
+        self.title.set_sensitive(not btn.get_active())
+        self._update_title_note()
+        self.changed()
+
+    def _on_font_default(self, btn):
+        self.font.set_sensitive(not btn.get_active())
+        self._on_font_changed()
+
+    def _on_font_changed(self):
+        if not self._loading:
+            self._update_title_note()
+        self.changed()
+
+    def _on_match(self, btn):
+        self.color_box.set_sensitive(not btn.get_active())
+        self.changed()
+
+    def changed(self, *_):
+        if self._loading:
+            return
+        if self._pending:
+            GLib.source_remove(self._pending)
+        self._pending = GLib.timeout_add(APPLY_DELAY_MS, self._apply)
+        self.set_status("Applying…")
+
+    def _apply(self):
+        self._pending = None
+        if self._busy:
+            self._again = True
+            return False
+        s = self.settings()
+        try:
+            self._busy = True
+            self.desktop.apply(s, lambda ok, msg: self._applied(s, ok, msg))
+        except model.SettingsError as e:
+            self._busy = False
+            self.set_status(str(e), error=True)
+        except Exception as e:  # keep the window alive; report the problem
+            self._busy = False
+            self.set_status(f"Could not apply: {e}", error=True)
+        return False
+
+    def _applied(self, s, ok, msg):
+        self._busy = False
+        if self._again:
+            self._again = False
+            self._apply()
+            return
+        title = f"{s.title} px" if s.title else "theme default"
+        if ok:
+            self.set_status(f"Applied: frame {s.frame} px, title bar {title}."
+                            + ("" if msg == "applied" else f" ({msg})"))
+        else:
+            self.set_status(msg, error=True)
+
+    def _on_revert(self, *_):
+        if self._pending:
+            GLib.source_remove(self._pending)
+            self._pending = None
+        if self._busy:
+            self.set_status("Still applying; try again in a moment.")
+            return
+        self._busy = True
+        self.set_status("Reverting…")
+
+        def done(ok, msg):
+            self._busy = False
+            self.set_status(msg[0].upper() + msg[1:] + "." if ok else msg, error=not ok)
+
+        try:
+            self.desktop.revert(done)
+        except Exception as e:
+            self._busy = False
+            self.set_status(f"Could not revert: {e}", error=True)
+
+    def _on_about(self, *_):
+        d = Gtk.AboutDialog(transient_for=self, modal=True)
+        d.set_program_name(APP_NAME)
+        d.set_version(__version__)
+        d.set_comments("Adjust the window frame on the Cinnamon desktop: "
+                       "frame width, title bar height, and frame colour.")
+        d.set_website(WEBSITE)
+        d.set_logo_icon_name(APP_ID)
+        d.set_license_type(Gtk.License.GPL_3_0)
+        d.run()
+        d.destroy()
+
+
+class FrameApp(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID)
+        self.window = None
+
+    def do_activate(self):
+        if self.window is None:
+            from . import desktop
+            try:
+                desktop.check_environment()
+            except desktop.NotCinnamon as e:
+                dlg = Gtk.MessageDialog(message_type=Gtk.MessageType.ERROR,
+                                        buttons=Gtk.ButtonsType.CLOSE,
+                                        text=f"{APP_NAME} needs the Cinnamon desktop")
+                dlg.format_secondary_text(str(e))
+                dlg.run()
+                dlg.destroy()
+                return
+            self.window = FrameWindow(self)
+            self.window.show_all()
+        self.window.present()
+
+
+def main():
+    return FrameApp().run(sys.argv[:1])
