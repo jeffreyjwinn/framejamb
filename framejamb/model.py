@@ -164,7 +164,7 @@ window.ssd decoration:backdrop {{
 	box-shadow: inset 0 {w}px {uncol}, inset {w}px 0 {uncol}, inset -{w}px 0 {uncol};
 }}""")
     if T:
-        out.append(_title_height_css(T, tb))
+        out.append(_title_height_css(T, title_band(s), tb))
 
     # A maximised or fullscreen window has no frame to show.
     sel = ",\n".join(f"window.ssd.{st} headerbar.titlebar{bd}"
@@ -201,18 +201,25 @@ def _sel(cls="", backdrop=False):
     return ",\n".join(f"{_BTN}{cls}{':backdrop' if backdrop else ''}{st}" for st in _STATES)
 
 
-def _title_height_css(T, tb):
+def _title_height_css(T, band, tb):
     """Rules that make the title bar exactly T px: neither the title text nor
-    the buttons may push it taller.  Below Muffin's 16 px icon size the theme's
-    buttons cannot be drawn, so they become small dots."""
-    d = max(0, ICON_SIZE - T)
+    the buttons may push it taller.
+
+    Buttons are drawn as big as the band allows (Muffin centres them in it),
+    up to the 16 px icon size: the image's negative margins size the drawn
+    button, the button's negative margins stop it counting toward the bar's
+    height.  Below 16 px the theme's buttons cannot be drawn, so they become
+    dots that fill the button."""
+    size = min(band, ICON_SIZE)
+    d = ICON_SIZE - size
+    m = min(0, T - size)
     rules = [f"""window.ssd headerbar.titlebar label.title {{
 	margin-top: -100px;
 	margin-bottom: -100px;
 }}""", f"""{_BTN} {{
 	min-height: 0;
-	margin-top: 0;
-	margin-bottom: 0;
+	margin-top: {m // 2 if m else 0}px;
+	margin-bottom: {m - m // 2 if m else 0}px;
 	padding-top: 0;
 	padding-bottom: 0;
 	border-top-width: 0;

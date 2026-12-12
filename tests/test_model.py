@@ -65,6 +65,27 @@ class ThemeCss(unittest.TestCase):
         self.assertIn("radial-gradient", css)
         self.assertIn(model.CLOSE_DOT, css)
 
+    def test_buttons_grow_into_a_solid_band(self):
+        css = self.css(frame=6, title=5)                    # band 11 px: 11 px dots
+        self.assertIn("margin-top: -2px;", rule(css, "button.titlebutton image"))
+        self.assertIn("margin-bottom: -3px;", rule(css, "button.titlebutton image"))
+        btn = rule(css, "window.ssd headerbar.titlebar button.titlebutton")
+        self.assertIn("margin-top: -3px;", btn)             # ...counting only 5 px
+        self.assertIn("margin-bottom: -3px;", btn)
+        self.assertIn("radial-gradient", css)
+
+    def test_band_of_16_or_more_keeps_theme_buttons(self):
+        css = self.css(frame=20, title=5)
+        self.assertNotIn("radial-gradient", css)
+        btn = rule(css, "window.ssd headerbar.titlebar button.titlebutton")
+        self.assertIn("margin-top: -6px;", btn)
+        self.assertIn("margin-bottom: -5px;", btn)
+
+    def test_separate_colour_keeps_buttons_in_the_bar(self):
+        css = self.css(frame=20, title=5, color="#ff00ff", unfocused="#00ffff")
+        self.assertIn("margin-top: -5px;", rule(css, "button.titlebutton image"))
+        self.assertIn("radial-gradient", css)
+
     def test_odd_deficit_splits_margins(self):
         body = rule(self.css(frame=0, title=5), "button.titlebutton image")
         self.assertIn("margin-top: -5px;", body)

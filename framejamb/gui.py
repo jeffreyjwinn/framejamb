@@ -254,8 +254,10 @@ class FrameWindow(Gtk.ApplicationWindow):
         """Say what the chosen height means for the buttons and the text."""
         T = 0 if self.title_default.get_active() else self.title.value
         notes = []
-        if T and T < model.ICON_SIZE:
-            notes.append(f"Below {model.ICON_SIZE} px the window buttons are shown as small dots.")
+        if T and model.title_band(self.settings()) < model.ICON_SIZE:
+            notes.append("The window buttons are shown as dots: there is room for "
+                         f"the theme's buttons from {model.ICON_SIZE} px"
+                         + (" (frame + title bar)." if self.match.get_active() else "."))
         size = self._font_size()
         if T and size != model.FIT:
             font = self.base_font if size is None else self.desktop.font_with_size(self.base_font, size)

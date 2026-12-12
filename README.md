@@ -104,9 +104,11 @@ Files Framejamb writes:
 - **X11 only.** Cinnamon's Wayland session has not been tested.
 - Apps that draw their own title bar (most GNOME apps) get a matching edge, but
   their title bar height can't be changed this way.
-- Below 16 px Muffin can't draw a theme's window buttons (it never scales them
-  below the 16 px icon size), so Framejamb draws them as small dots instead.
-  They still work; the close button's dot is red.
+- Muffin can't draw a theme's window buttons in less than 16 px (it never scales
+  them below the 16 px icon size). With a frame in the title bar's colour, the
+  buttons use the whole band, frame and bar together; when that band (or the bar
+  alone, with a separate frame colour) is under 16 px, Framejamb draws the
+  buttons as dots that fill it. They still work; the close button's dot is red.
 - Changing the GTK theme in Cinnamon's settings replaces Framejamb's theme. Apply
   again, or pick the new theme as Framejamb's base.
 

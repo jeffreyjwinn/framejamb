@@ -7,7 +7,8 @@ First release.
 - Settings window and command line for frame width (0–100 px), title bar height
   (5–100 px or the theme's own), title text size (or fit to the bar), and frame
   colour
-- Title bars below 16 px draw the window buttons as small dots
+- Window buttons fill the top band (frame + title bar in one colour); under
+  16 px they are drawn as dots
 - Works on GTK's built-in themes (Adwaita, HighContrast) as a base
 - Builds on any GTK 3 theme, including themes with version-specific stylesheet
   folders (such as gtk-3.22)
