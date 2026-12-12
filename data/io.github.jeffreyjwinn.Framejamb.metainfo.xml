@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.framejamb.Framejamb</id>
+  <id>io.github.jeffreyjwinn.Framejamb</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>Framejamb</name>
@@ -20,12 +20,12 @@
       <li>One click to revert to how things were</li>
     </ul>
   </description>
-  <launchable type="desktop-id">io.github.framejamb.Framejamb.desktop</launchable>
+  <launchable type="desktop-id">io.github.jeffreyjwinn.Framejamb.desktop</launchable>
   <provides>
     <binary>framejamb</binary>
   </provides>
-  <url type="homepage">https://github.com/framejamb/framejamb</url>
-  <url type="bugtracker">https://github.com/framejamb/framejamb/issues</url>
+  <url type="homepage">https://github.com/jeffreyjwinn/framejamb</url>
+  <url type="bugtracker">https://github.com/jeffreyjwinn/framejamb/issues</url>
   <developer id="com.eerstconsulting">
     <name>Eerst Consulting B.V.</name>
     <url>https://www.eerstconsulting.com</url>

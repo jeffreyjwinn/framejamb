@@ -18,7 +18,7 @@ class Module:
 
     def __init__(self, content_box):
         keywords = "frame, border, window, title bar, titlebar, decoration, framejamb"
-        self.sidePage = SidePage("Framejamb", "io.github.framejamb.Framejamb", keywords,
+        self.sidePage = SidePage("Framejamb", "io.github.jeffreyjwinn.Framejamb", keywords,
                                  content_box, is_standalone=True, exec_name=FRAMEJAMB)
 
     def _loadCheck(self):

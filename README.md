@@ -44,7 +44,7 @@ running Cinnamon.
 ## Install
 
 **Debian, Ubuntu, Linux Mint**: download the `.deb` from the
-[releases page](https://github.com/framejamb/framejamb/releases), then:
+[releases page](https://github.com/jeffreyjwinn/framejamb/releases), then:
 
 ```sh
 sudo apt install ./framejamb_0.1.0_all.deb
@@ -59,7 +59,7 @@ make install PREFIX=~/.local      # just for you (no System Settings entry)
 
 Then open **Framejamb** from System Settings or the menu, or run `framejamb`.
 
-Framejamb installs a small Cinnamon extension (`framejamb@framejamb.github.io`)
+Framejamb installs a small Cinnamon extension (`framejamb@jeffreyjwinn.github.io`)
 that does the work inside Cinnamon; it is switched on the first time you apply a
 frame and off again by **Revert**.
 

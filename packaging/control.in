@@ -6,7 +6,7 @@ Installed-Size: @SIZE@
 Depends: cinnamon (>= 6.0), python3 (>= 3.10), python3-gi, gir1.2-gtk-3.0, gir1.2-pango-1.0
 Section: x11
 Priority: optional
-Homepage: https://github.com/framejamb/framejamb
+Homepage: https://github.com/jeffreyjwinn/framejamb
 Description: adjust the window frame on the Cinnamon desktop
  Framejamb sets how thick window frames are, how tall title bars are, and
  what colour the frame is, for Cinnamon's window manager. Changes apply

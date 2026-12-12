@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: framejamb
-Source: https://github.com/framejamb/framejamb
+Source: https://github.com/jeffreyjwinn/framejamb
 
 Files: *
 Copyright: 2026 Eerst Consulting B.V. <https://www.eerstconsulting.com>

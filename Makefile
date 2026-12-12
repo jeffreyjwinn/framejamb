@@ -1,5 +1,5 @@
 NAME     := framejamb
-APP_ID   := io.github.framejamb.Framejamb
+APP_ID   := io.github.jeffreyjwinn.Framejamb
 VERSION  := $(shell sed -n 's/^__version__ = "\(.*\)"/\1/p' framejamb/__init__.py)
 PREFIX   ?= /usr/local
 DESTDIR  ?=
@@ -7,7 +7,7 @@ BINDIR    = $(PREFIX)/bin
 DATADIR   = $(PREFIX)/share
 PKGDATA   = $(DATADIR)/$(NAME)
 PYTHON   ?= python3
-EXT_UUID := framejamb@framejamb.github.io
+EXT_UUID := framejamb@jeffreyjwinn.github.io
 # Cinnamon only looks for extensions in ~/.local/share/cinnamon and
 # /usr/share/cinnamon, and for System Settings pages only in the latter.
 CINNAMONDIR ?= $(if $(filter $(HOME)/%,$(PREFIX)),$(DATADIR)/cinnamon,/usr/share/cinnamon)

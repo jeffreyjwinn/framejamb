@@ -31,7 +31,8 @@ from gi.repository import Gio, GLib, Gtk, Pango  # noqa: E402
 
 from . import model  # noqa: E402
 
-EXTENSION_UUID = "framejamb@framejamb.github.io"
+EXTENSION_UUID = "framejamb@jeffreyjwinn.github.io"
+_OLD_UUIDS = ("framejamb@framejamb.github.io",)     # pre-release builds
 SCHEMA_CINNAMON = "org.cinnamon"
 SCHEMA_IFACE = "org.cinnamon.desktop.interface"
 SCHEMA_WM = "org.cinnamon.desktop.wm.preferences"
@@ -119,7 +120,8 @@ def extension_enabled():
 
 def set_extension_enabled(on):
     c = cinnamon()
-    exts = [e for e in c.get_strv("enabled-extensions") if e != EXTENSION_UUID]
+    exts = [e for e in c.get_strv("enabled-extensions")
+            if e != EXTENSION_UUID and e not in _OLD_UUIDS]
     if on:
         exts.append(EXTENSION_UUID)
     if exts != c.get_strv("enabled-extensions"):
