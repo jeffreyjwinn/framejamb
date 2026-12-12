@@ -59,11 +59,16 @@ def build_parser():
                    help="frame colour of other windows")
     a.add_argument("--csd", action=argparse.BooleanOptionalAction, default=None,
                    help="also frame apps that draw their own title bar")
+    a.add_argument("--at-login", action=argparse.BooleanOptionalAction, default=None,
+                   help="apply the frame when you log in (the default); with --no-at-login "
+                        "it is applied only once you open Framejamb")
 
     sub.add_parser("status", help="show the current state")
     sub.add_parser("revert", help="turn Framejamb off: the theme's own frames and title font")
     sub.add_parser("refresh", help="rebuild the frame for the current theme "
                                    "(run by the Cinnamon extension when the theme changes)")
+    sub.add_parser("suspend", help="turn the frame off until Framejamb is next opened "
+                                   "(run by the Cinnamon extension at login with --no-at-login)")
     sub.add_parser("gui", help="open the settings window (the default)")
     return p
 
@@ -90,12 +95,14 @@ def main(argv=None):
         print(f"title font     : {st['titlebar_font']}")
         print(f"extension      : {ext}")
         if not st["applied"]:
-            print("framejamb      : off")
+            print("framejamb      : " + ("off until opened (not applied at login)"
+                                         if st["suspended"] else "off"))
             return 0
         print(f"frame          : {s['frame']} px")
         print(f"title bar      : {str(s['title']) + ' px' if s['title'] else 'theme default'}")
         print(f"colours        : focused {s['color']}, others {s['unfocused']}")
         print(f"own-titlebar   : {'framed' if s['csd'] else 'left alone'}")
+        print(f"at login       : {'applied' if s.get('at_login', True) else 'not applied'}")
         if st["font_managed"]:
             print(f"revert restores: title font {(st['original'] or {}).get('titlebar_font')}")
         return 0
@@ -107,13 +114,16 @@ def main(argv=None):
         if args.command == "refresh":
             print(desktop.refresh())
             return 0
+        if args.command == "suspend":
+            print(desktop.suspend())
+            return 0
     except RuntimeError as e:
         print(f"framejamb: {e}", file=sys.stderr)
         return 1
 
     # apply
     s = desktop.current_settings()
-    for field in ("frame", "title", "color", "unfocused", "csd"):
+    for field in ("frame", "title", "color", "unfocused", "csd", "at_login"):
         v = getattr(args, field)
         if v is not None:
             setattr(s, field, v)

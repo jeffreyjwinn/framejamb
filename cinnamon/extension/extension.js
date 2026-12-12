@@ -8,6 +8,9 @@
 // whenever the file changes.  When the theme changes, the stylesheet has to be
 // rebuilt from the new theme's colours, so "framejamb refresh" is run.
 //
+// At login it is silent: it loads the frame, or, if the user chose not to
+// apply the frame at login, runs "framejamb suspend" instead.
+//
 // Copyright (C) 2026 Eerst Consulting B.V. (https://www.eerstconsulting.com)
 // GPL-3.0-or-later.
 
@@ -84,17 +87,58 @@ function framejambBin() {
     return GLib.find_program_in_path("framejamb");
 }
 
-// Rebuild the stylesheet for the current theme; the file monitor reloads it.
-function refresh() {
+function run(command) {
     let bin = framejambBin();
     if (!bin) {
-        log("framejamb not found; cannot follow the theme change");
+        log("framejamb not found; cannot run '" + command + "'");
         return;
     }
     try {
-        GLib.spawn_async(null, [bin, "refresh"], null, GLib.SpawnFlags.DEFAULT, null);
+        GLib.spawn_async(null, [bin, command], null, GLib.SpawnFlags.DEFAULT, null);
     } catch (e) {
         log("could not run " + bin + ": " + e.message);
+    }
+}
+
+// Rebuild the stylesheet for the current theme; the file monitor reloads it.
+function refresh() {
+    run("refresh");
+}
+
+function readText(path) {
+    let [ok, bytes] = GLib.file_get_contents(path);
+    return ok ? imports.byteArray.toString(bytes) : "";
+}
+
+// Seconds since the epoch at which this Cinnamon process started.
+function cinnamonStartedAt() {
+    let stat = readText("/proc/self/stat");
+    let fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+    let startTicks = parseInt(fields[19]);           // field 22: starttime
+    let btime = parseInt(readText("/proc/stat").match(/^btime (\d+)$/m)[1]);
+    return btime + startTicks / 100;                 // USER_HZ is 100 on Linux
+}
+
+// True when Cinnamon is starting a new login session (not restarting inside
+// one) and the frame was set up before it: the user did not just apply it.
+function isLogin(file) {
+    if (global.session_running)
+        return false;
+    try {
+        let info = file.query_info("time::modified", Gio.FileQueryInfoFlags.NONE, null);
+        return info.get_attribute_uint64("time::modified") < cinnamonStartedAt();
+    } catch (e) {
+        return false;
+    }
+}
+
+function wantedAtLogin() {
+    try {
+        let path = GLib.build_filenamev([GLib.get_user_config_dir(), "framejamb", "state.json"]);
+        let settings = JSON.parse(readText(path)).settings || {};
+        return settings.at_login !== false;
+    } catch (e) {
+        return true;
     }
 }
 
@@ -123,6 +167,11 @@ function enable() {
         later("restyle", 1000, restyle);
     });
 
+    let file = cssDir().get_child(CSS_NAME);
+    if (file.query_exists(null) && isLogin(file) && !wantedAtLogin()) {
+        run("suspend");     // the user opens Framejamb to turn the frame on
+        return;
+    }
     load();
     refresh();      // in case the theme changed while Cinnamon was not running
 }

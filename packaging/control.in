@@ -1,7 +1,7 @@
 Package: framejamb
 Version: @VERSION@
 Architecture: @ARCH@
-Maintainer: The Framejamb developers <framejamb@users.noreply.github.com>
+Maintainer: Jeffrey Winn <3143997+jeffreyjwinn@users.noreply.github.com>
 Installed-Size: @SIZE@
 Depends: cinnamon (>= 6.0), python3 (>= 3.10), python3-gi, gir1.2-gtk-3.0, gir1.2-pango-1.0
 Section: x11

@@ -227,6 +227,16 @@ class FrameWindow(Gtk.ApplicationWindow):
         grid.attach(csd_note, 0, r, 3, 1)
         r += 1
 
+        self.at_login = Gtk.CheckButton(label="Apply the frame when I log in")
+        self.at_login.set_tooltip_text(
+            "On: the frame is there from the moment you log in, without opening this window. "
+            "Off: you log in to the theme's own frames, and the frame comes back when you "
+            "open Framejamb.")
+        self.at_login.set_active(s.at_login)
+        self.at_login.connect("toggled", self.changed)
+        grid.attach(self.at_login, 0, r, 3, 1)
+        r += 1
+
         self.status = Gtk.Label(xalign=0)
         self.status.set_line_wrap(True)
         self.status.set_max_width_chars(60)
@@ -257,9 +267,14 @@ class FrameWindow(Gtk.ApplicationWindow):
 
         self._show_font_size()
         self._update_title_note()
-        self.set_status("Changes apply as you adjust." if state.get("applied")
-                        else "Not applied yet: adjust anything to apply.")
         self._loading = False
+        if state.get("suspended"):
+            # not applied at login by choice: opening Framejamb turns it on
+            self.changed()
+            self.set_status("Applying your saved frame (it is not applied at login)…")
+        else:
+            self.set_status("Changes apply as you adjust." if state.get("applied")
+                            else "Not applied yet: adjust anything to apply.")
 
     # ------------------------------------------------------------- helpers
     def _font_size(self):
@@ -298,6 +313,7 @@ class FrameWindow(Gtk.ApplicationWindow):
             frame=self.frame.value,
             title=0 if self.title_default.get_active() else self.title.value,
             csd=self.csd.get_active(),
+            at_login=self.at_login.get_active(),
             title_font_size=self._font_size())
         if self.match.get_active():
             s.color = s.unfocused = model.TITLEBAR

@@ -16,5 +16,6 @@ First release.
 - Apps that draw their own title bar (GNOME/libadwaita apps) get a frame in
   their own title bar colour and compact title bars
 - Maximised windows keep the same title band as normal ones
-- The frame is restored at login once Cinnamon loads its extensions
+- The frame is restored silently at login once Cinnamon loads its extensions;
+  this can be turned off, and then opening Framejamb applies it
 - Revert turns Framejamb off and restores the title font

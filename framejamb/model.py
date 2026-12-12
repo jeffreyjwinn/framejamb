@@ -57,6 +57,7 @@ class Settings:
     color: str = TITLEBAR
     unfocused: str = TITLEBAR
     csd: bool = True
+    at_login: bool = True        # apply the frame (silently) when the user logs in
     title_font_size: float | str | None = None
 
     def validate(self):

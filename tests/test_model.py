@@ -218,3 +218,18 @@ class LegacyNames(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AtLogin(unittest.TestCase):
+    def test_default_and_round_trip(self):
+        self.assertTrue(model.Settings().at_login)
+        s = model.Settings(at_login=False)
+        self.assertFalse(model.Settings.from_dict(s.to_dict()).at_login)
+
+    def test_cli_flags(self):
+        p = build_parser()
+        self.assertFalse(p.parse_args(["apply", "--no-at-login"]).at_login)
+        self.assertTrue(p.parse_args(["apply", "--at-login"]).at_login)
+        self.assertIsNone(p.parse_args(["apply"]).at_login)
+        self.assertEqual(p.parse_args(["suspend"]).command, "suspend")
+

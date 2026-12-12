@@ -28,6 +28,9 @@ the menu.
   with Adwaita, Arc, Adapta and Orchis); switch themes freely
 - Apps that draw their own title bar (GNOME apps such as Calculator) get a frame
   in their own title bar colour and, with a set height, compact title bars
+- **At login** the frame is put back silently, before you see your windows; or,
+  if you untick *Apply the frame when I log in*, you log in to the theme's own
+  frames and the frame comes back when you open Framejamb
 - **Revert** turns it off: the theme's own frames, and your title font as it was
 - A command-line interface for scripts
 
@@ -71,6 +74,7 @@ framejamb apply --frame 10 --title 36       # 10 px frame, 36 px title bar
 framejamb apply --frame 0 --title 10 --title-font-size fit
 framejamb apply --color '#5294e2' --unfocused '#2b303b'
 framejamb apply --color titlebar --unfocused titlebar
+framejamb apply --no-at-login               # don't apply at login
 framejamb status
 framejamb revert
 ```
@@ -93,6 +97,10 @@ provider added to the screen.
    it changes.
 3. When you pick another theme, the extension runs `framejamb refresh`, which
    reads the new theme's colours and rewrites the file.
+4. At login the extension loads the file again. Nothing else starts: no window
+   opens. If applying at login is turned off, the extension runs
+   `framejamb suspend` instead, which removes the stylesheets and restores the
+   title font until you next open Framejamb.
 
 Files Framejamb writes:
 

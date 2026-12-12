@@ -304,6 +304,7 @@ def apply_now(settings):
     _apply_font(settings, state)
     state["settings"] = settings.to_dict()
     state["applied"] = True
+    state.pop("suspended", None)
     save_state(state)
     set_extension_enabled(True)
     return "applied"
@@ -324,6 +325,27 @@ def refresh():
     return f"updated for {state['theme']}"
 
 
+def suspend():
+    """Turn the frame off for this session but keep it set up (the extension
+    runs this at login when the user chose not to apply the frame then):
+    the theme's own frames, the title font from before, GNOME apps as they
+    were.  Opening Framejamb applies the saved settings again."""
+    state = load_state()
+    if not state.get("applied"):
+        return "not applied"
+    _write(frame_css_path(), "")
+    write_user_css("3.0", "")
+    write_user_css("4.0", "")
+    orig = state.get("original") or {}
+    if state.get("font_managed") and orig.get("titlebar_font"):
+        wm().set_string("titlebar-font", orig["titlebar_font"])
+        state["font_managed"] = False
+    state["applied"] = False
+    state["suspended"] = True
+    save_state(state)
+    return "suspended until Framejamb is opened"
+
+
 def revert_now():
     """Remove Framejamb's styles and restore the title font."""
     state = load_state()
@@ -337,7 +359,7 @@ def revert_now():
         wm().set_string("titlebar-font", orig["titlebar_font"])
         restored.append(f"title font {orig['titlebar_font']}")
     set_extension_enabled(False)
-    for k in ("original", "applied", "font_managed", "theme"):
+    for k in ("original", "applied", "font_managed", "theme", "suspended"):
         state.pop(k, None)
     save_state(state)           # settings are kept, so the window remembers them
     return "restored " + " and ".join(restored)
@@ -370,6 +392,7 @@ def status():
         "gtk_theme": current_theme(),
         "titlebar_font": title_font(),
         "applied": bool(state.get("applied")),
+        "suspended": bool(state.get("suspended")),
         "settings": state.get("settings"),
         "original": state.get("original"),
         "font_managed": bool(state.get("font_managed")),
