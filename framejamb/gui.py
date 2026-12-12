@@ -3,7 +3,7 @@ adjusting; sliders move in 5 px steps and the number boxes take any value."""
 
 import sys
 
-from . import APP_ID, APP_NAME, WEBSITE, __version__, model
+from . import APP_ID, APP_NAME, AUTHOR, AUTHOR_URL, COPYRIGHT, WEBSITE, __version__, model
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -94,7 +94,7 @@ class FrameWindow(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=APP_NAME)
         self.set_border_width(18)
-        self.set_resizable(False)
+        self.set_resizable(True)
         self.set_icon_name(APP_ID)
         self._pending = None
         self._busy = False
@@ -212,12 +212,19 @@ class FrameWindow(Gtk.ApplicationWindow):
         self.csd.set_tooltip_text("GNOME apps such as Calculator draw their own title bar: they get a "
                                   "frame in their own title bar colour and, with a set height, compact "
                                   "title bars. They pick up changes when they are next started.")
-        self.csd.set_tooltip_text("Some apps (GNOME apps, for example) draw their own title bar. "
-                                  "They get an edge of the same width and colour; their title bar "
-                                  "height cannot be changed.")
         self.csd.set_active(s.csd)
         self.csd.connect("toggled", self.changed)
         grid.attach(self.csd, 0, r, 3, 1)
+        r += 1
+        csd_note = Gtk.Label(xalign=0)
+        csd_note.set_line_wrap(True)
+        csd_note.set_max_width_chars(70)
+        csd_note.set_markup("<small>GNOME apps such as Calculator draw their own title bar and only "
+                            "read these settings when they start: close and reopen them to see "
+                            "changes.</small>")
+        csd_note.get_style_context().add_class("dim-label")
+        csd_note.set_margin_start(26)
+        grid.attach(csd_note, 0, r, 3, 1)
         r += 1
 
         self.status = Gtk.Label(xalign=0)
@@ -238,6 +245,15 @@ class FrameWindow(Gtk.ApplicationWindow):
         buttons.pack_start(revert, False, False, 0)
         buttons.pack_end(close, False, False, 0)
         grid.attach(buttons, 0, r, 3, 1)
+        r += 1
+
+        site = AUTHOR_URL.split("//", 1)[-1]
+        credit = Gtk.Label(xalign=0)
+        credit.set_markup(
+            f'<small>{APP_NAME} {__version__}  \u00b7  {GLib.markup_escape_text(COPYRIGHT)}  \u00b7  '
+            f'<a href="{AUTHOR_URL}">{site}</a></small>')
+        credit.get_style_context().add_class("dim-label")
+        grid.attach(credit, 0, r, 3, 1)
 
         self._show_font_size()
         self._update_title_note()
@@ -405,7 +421,11 @@ class FrameWindow(Gtk.ApplicationWindow):
         d.set_version(__version__)
         d.set_comments("Adjust the window frame on the Cinnamon desktop: "
                        "frame width, title bar height, and frame colour.")
-        d.set_website(WEBSITE)
+        d.set_authors([f"{AUTHOR} {AUTHOR_URL}"])
+        d.set_copyright(COPYRIGHT)
+        d.set_website(AUTHOR_URL)
+        d.set_website_label(AUTHOR_URL.split("//", 1)[-1])
+        d.add_credit_section("Source code", [f"GitHub {WEBSITE}"])
         d.set_logo_icon_name(APP_ID)
         d.set_license_type(Gtk.License.GPL_3_0)
         d.run()

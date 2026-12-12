@@ -46,7 +46,7 @@ install:
 	chmod 644 $(DESTDIR)$(DATADIR)/man/man1/$(NAME).1.gz
 	install -d $(DESTDIR)$(EXTDIR)
 	install -m 644 cinnamon/extension/extension.js $(DESTDIR)$(EXTDIR)/
-	sed 's|@BINDIR@|$(BINDIR)|' cinnamon/extension/metadata.json.in > $(DESTDIR)$(EXTDIR)/metadata.json
+	sed -e 's|@BINDIR@|$(BINDIR)|' -e 's|@VERSION@|$(VERSION)|' cinnamon/extension/metadata.json.in > $(DESTDIR)$(EXTDIR)/metadata.json
 	chmod 644 $(DESTDIR)$(EXTDIR)/metadata.json
 ifeq ($(CINNAMONDIR),/usr/share/cinnamon)
 	install -d $(DESTDIR)$(CS_MODDIR)

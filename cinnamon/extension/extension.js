@@ -8,7 +8,8 @@
 // whenever the file changes.  When the theme changes, the stylesheet has to be
 // rebuilt from the new theme's colours, so "framejamb refresh" is run.
 //
-// Copyright (C) 2026 Framejamb developers.  GPL-3.0-or-later.
+// Copyright (C) 2026 Eerst Consulting B.V. (https://www.eerstconsulting.com)
+// GPL-3.0-or-later.
 
 const Gio = imports.gi.Gio;
 const GLib = imports.gi.GLib;

@@ -3,6 +3,8 @@
     "name": "Framejamb",
     "description": "Applies the window frame chosen in Framejamb on top of any theme. Configure it in System Settings > Framejamb.",
     "url": "https://github.com/framejamb/framejamb",
+    "author": "Eerst Consulting B.V. (https://www.eerstconsulting.com)",
+    "version": "@VERSION@",
     "cinnamon-version": ["6.0", "6.2", "6.4", "6.6"],
     "framejamb-bin": "@BINDIR@/framejamb"
 }

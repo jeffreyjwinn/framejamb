@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 # Framejamb's entry in Cinnamon's System Settings (Appearance): opens the
-# Framejamb settings window.  Copyright (C) 2026 Framejamb developers.
+# Framejamb settings window.  Copyright (C) 2026 Eerst Consulting B.V.
+# https://www.eerstconsulting.com
 # GPL-3.0-or-later.
 
 import os

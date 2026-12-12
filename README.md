@@ -129,6 +129,12 @@ make deb      # build dist/framejamb_<version>_all.deb (no root needed)
 make lint     # build and run lintian
 ```
 
+## Author
+
+Framejamb is made by [Eerst Consulting B.V.](https://www.eerstconsulting.com)
+
 ## License
+
+Copyright © 2026 Eerst Consulting B.V.
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
