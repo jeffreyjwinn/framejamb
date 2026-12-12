@@ -29,6 +29,8 @@ def _title(v):
 def _font(v):
     if v.lower() in ("default", "system"):
         return "default"
+    if v.lower() == model.FIT:
+        return model.FIT
     try:
         return float(v)
     except ValueError:
@@ -47,9 +49,10 @@ def build_parser():
     a.add_argument("--frame", type=int, metavar="PX",
                    help=f"frame width on every side, {model.FRAME_MIN}-{model.FRAME_MAX}")
     a.add_argument("--title", type=_title, metavar="PX|default",
-                   help=f"title bar height, {model.TITLE_HARD_MIN}-{model.TITLE_MAX}, or 'default'")
-    a.add_argument("--title-font-size", type=_font, metavar="PT|default",
-                   help="size of the window title text, or 'default' to leave the system font alone")
+                   help=f"title bar height, {model.TITLE_MIN}-{model.TITLE_MAX}, or 'default'")
+    a.add_argument("--title-font-size", type=_font, metavar="PT|fit|default",
+                   help="size of the window title text; 'fit' shrinks it to fit the title bar; "
+                        "'default' leaves the system font alone")
     a.add_argument("--color", type=_color, metavar="#RRGGBB|titlebar",
                    help="frame colour of the focused window")
     a.add_argument("--unfocused", type=_color, metavar="#RRGGBB|titlebar",

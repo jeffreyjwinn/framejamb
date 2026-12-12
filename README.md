@@ -13,8 +13,9 @@ switches to it. Changes apply live as you move the sliders.
 ## Features
 
 - **Frame width**, 0–100 px on every side of the app's area
-- **Title bar height**, 16–100 px or the theme's own
-- **Title text size**, so the title bar can go below the height the default font needs
+- **Title bar height**, 5–100 px or the theme's own; below 16 px the window
+  buttons become small coloured dots
+- **Title text size**: the system's, a size you pick, or shrunk to fit the title bar
 - **Frame colour**: the title bar's colour (one solid frame) or any colours you pick
   for focused and other windows
 - Works on top of any GTK 3 theme (tested with Arc, Adapta and Orchis)
@@ -55,7 +56,7 @@ Then open **Framejamb** from the menu, or run `framejamb`.
 ```sh
 framejamb                                   # open the settings window
 framejamb apply --frame 10 --title 36       # 10 px frame, 36 px title bar
-framejamb apply --frame 0 --title 16 --title-font-size 7
+framejamb apply --frame 0 --title 10 --title-font-size fit
 framejamb apply --color '#5294e2' --unfocused '#2b303b'
 framejamb apply --color titlebar --unfocused titlebar
 framejamb apply --base Orchis-Dark
@@ -102,8 +103,9 @@ Files Framejamb writes:
 - **X11 only.** Cinnamon's Wayland session has not been tested.
 - Apps that draw their own title bar (most GNOME apps) get a matching edge, but
   their title bar height can't be changed this way.
-- The title bar can't go below 16 px: Muffin never draws window buttons smaller
-  than the 16 px window icon.
+- Below 16 px Muffin can't draw a theme's window buttons (it never scales them
+  below the 16 px icon size), so Framejamb draws them as small dots instead.
+  They still work; the close button's dot is red.
 - Changing the GTK theme in Cinnamon's settings replaces Framejamb's theme. Apply
   again, or pick the new theme as Framejamb's base.
 

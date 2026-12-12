@@ -48,10 +48,14 @@ def probe(theme):
                     pad.bottom + brd.bottom, pad.left + brd.left],
         "border_radius": int(bar.get_property("border-radius", st) or 0),
     }
+    label = ctx(bar, Gtk.Label, "label", "title")
+    label.set_state(st)
+    out["text_color"] = _hex(label.get_property("color", st))
     bd = st | Gtk.StateFlags.BACKDROP
-    for c in (win, dec, bar):
+    for c in (win, dec, bar, label):
         c.set_state(bd)
     out["backdrop_color"] = _hex(bar.get_property("background-color", bd))
+    out["text_backdrop_color"] = _hex(label.get_property("color", bd))
     return out
 
 

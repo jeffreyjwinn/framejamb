@@ -5,7 +5,9 @@
 First release.
 
 - Settings window and command line for frame width (0–100 px), title bar height
-  (16–100 px or the theme's own), title text size, and frame colour
+  (5–100 px or the theme's own), title text size (or fit to the bar), and frame
+  colour
+- Title bars below 16 px draw the window buttons as small dots
 - Builds on any GTK 3 theme, including themes with version-specific stylesheet
   folders (such as gtk-3.22)
 - Race-free theme switching for Muffin 6.x

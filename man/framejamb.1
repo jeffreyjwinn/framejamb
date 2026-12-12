@@ -34,11 +34,16 @@ Open the settings window (the default).
 Frame width on every side, 0\(en100.
 .TP
 .BI \-\-title " PX" | default
-Title bar height, 16\(en100, or the theme's own.  The lowest possible height
-depends on the title text size.
+Title bar height, 5\(en100, or the theme's own.  Below 16 the window buttons
+are drawn as small dots.  Title text taller than the bar is clipped; see
+\-\-title\-font\-size fit.
 .TP
-.BI \-\-title\-font\-size " PT" | default
-Size of the window title text, or leave the system font alone.
+.BI \-\-title\-font\-size " PT" | fit | default
+Size of the window title text (3\(en30);
+.B fit
+shrinks it just enough to fit the title bar;
+.B default
+leaves the system font alone.
 .TP
 .BI \-\-color " #RRGGBB" | titlebar
 Frame colour of the focused window;
@@ -66,7 +71,7 @@ A marked block is added for apps that draw their own title bar.
 .SH EXAMPLES
 .nf
 framejamb apply \-\-frame 10 \-\-title 36
-framejamb apply \-\-frame 0 \-\-title 16 \-\-title\-font\-size 7
+framejamb apply \-\-frame 0 \-\-title 10 \-\-title\-font\-size fit
 framejamb revert
 .fi
 .SH SEE ALSO

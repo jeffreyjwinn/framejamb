@@ -134,7 +134,8 @@ def probe_titlebar(theme):
     except (subprocess.SubprocessError, ValueError, OSError) as e:
         raise RuntimeError(f"could not read theme {theme!r}: {e}") from e
     return model.TitlebarStyle(color=d["color"], backdrop_color=d["backdrop_color"],
-                               padding=tuple(d["padding"]), border_radius=d["border_radius"])
+                               padding=tuple(d["padding"]), border_radius=d["border_radius"],
+                               text_color=d["text_color"], text_backdrop_color=d["text_backdrop_color"])
 
 
 def build_theme(name, src, css):
@@ -225,16 +226,21 @@ def font_size(font):
 
 
 def title_text_height(font):
-    """Pixels Muffin needs for the title text in this font."""
-    layout = Gtk.Label().create_pango_layout("Ag")
-    layout.set_font_description(Pango.FontDescription.from_string(font))
-    return layout.get_pixel_size()[1]
+    """Pixels the title text takes in this font, computed the way Muffin does
+    (meta_pango_font_desc_get_text_height: ascent + descent)."""
+    ctx = Gtk.Label().get_pango_context()
+    desc = Pango.FontDescription.from_string(font)
+    m = ctx.get_metrics(desc, ctx.get_language())
+    return (m.get_ascent() + m.get_descent() + Pango.SCALE // 2) // Pango.SCALE
 
 
-def title_floor(font):
-    """Smallest title bar Muffin will draw (with the compact buttons Framejamb
-    uses whenever a height is set)."""
-    return max(model.TITLE_HARD_MIN, title_text_height(font))
+def fit_font_size(font, height):
+    """The largest size (in 0.5 pt steps, never above the font's own size)
+    whose text fits a title bar ``height`` px tall."""
+    size = font_size(font)
+    while size > model.FONT_MIN and title_text_height(font_with_size(font, size)) > height:
+        size -= 0.5
+    return max(size, model.FONT_MIN)
 
 
 # ------------------------------------------------------------------------ state
@@ -358,10 +364,17 @@ def apply(settings, done):
     # The title font is only touched when a size is chosen; going back to
     # "system default" restores the font we found, and only if we changed it.
     w = wm()
-    if settings.title_font_size is not None:
-        if not state.get("font_managed"):
-            state["original"]["titlebar_font"] = title_font()
-        want = font_with_size(state["original"]["titlebar_font"], settings.title_font_size)
+    size = settings.title_font_size
+    if not state.get("font_managed"):
+        state["original"]["titlebar_font"] = title_font()
+    base_font = state["original"]["titlebar_font"]
+    if size == model.FIT:
+        # only shrink, and only when the text would not fit
+        size = fit_font_size(base_font, settings.title) if settings.title else None
+        if size is not None and size >= font_size(base_font):
+            size = None
+    if size is not None:
+        want = font_with_size(base_font, size)
         if w.get_string("titlebar-font") != want:
             w.set_string("titlebar-font", want)
         state["font_managed"] = True

@@ -117,9 +117,8 @@ class FrameWindow(Gtk.ApplicationWindow):
 
         # title bar height
         label("Title bar height", "Height of the title bar, not counting the frame above it")
-        floor = self._title_floor(s.title_font_size)
-        self.title = NumberRow(floor, model.TITLE_MAX, s.title or max(floor, 30), model.STEP, "px",
-                               self.changed, marks=range(20, model.TITLE_MAX + 1, 10))
+        self.title = NumberRow(model.TITLE_MIN, model.TITLE_MAX, s.title or 30, model.STEP, "px",
+                               self._on_title_changed, marks=range(10, model.TITLE_MAX + 1, 10))
         self.title.set_sensitive(bool(s.title))
         grid.attach(self.title.box, 1, r, 1, 1)
         self.title_default = Gtk.CheckButton(label="Theme default")
@@ -127,22 +126,30 @@ class FrameWindow(Gtk.ApplicationWindow):
         self.title_default.connect("toggled", self._on_title_default)
         grid.attach(self.title_default, 2, r, 1, 1)
         r += 1
-        self.title_note = note("")
-        grid.attach(self.title_note, 1, r, 2, 1)
-        r += 1
 
         # title text size
-        label("Title text size", "Size of the window title text; smaller text allows a lower title bar")
-        cur_size = s.title_font_size or desktop.font_size(self.base_font)
+        label("Title text size", "Size of the window title text")
+        tf = Gtk.Box(spacing=8)
+        self.font_mode = Gtk.ComboBoxText()
+        for mode_id, text in (("system", "System default"), ("fit", "Fit to title bar"),
+                              ("custom", "Custom size")):
+            self.font_mode.append(mode_id, text)
+        f = s.title_font_size
+        self.font_mode.set_active_id("system" if f is None else "fit" if f == model.FIT else "custom")
+        self.font_mode.connect("changed", self._on_font_mode)
+        cur_size = f if isinstance(f, (int, float)) else desktop.font_size(self.base_font)
         self.font = NumberRow(model.FONT_MIN, model.FONT_MAX, cur_size, 1, "pt",
                               self._on_font_changed, marks=range(5, model.FONT_MAX + 1, 5))
-        self.font.set_sensitive(s.title_font_size is not None)
-        grid.attach(self.font.box, 1, r, 1, 1)
-        self.font_default = Gtk.CheckButton(label="System default")
-        self.font_default.set_tooltip_text(f"Leave the window title font as it is ({self.base_font})")
-        self.font_default.set_active(s.title_font_size is None)
-        self.font_default.connect("toggled", self._on_font_default)
-        grid.attach(self.font_default, 2, r, 1, 1)
+        self.font.set_sensitive(self.font_mode.get_active_id() == "custom")
+        tf.pack_start(self.font.box, True, True, 0)
+        grid.attach(tf, 1, r, 1, 1)
+        grid.attach(self.font_mode, 2, r, 1, 1)
+        r += 1
+        self.title_note = note("")
+        self.title_note.set_no_show_all(True)
+        self.title_note.set_line_wrap(True)
+        self.title_note.set_max_width_chars(70)
+        grid.attach(self.title_note, 1, r, 2, 1)
         r += 1
 
         # colour
@@ -219,23 +226,29 @@ class FrameWindow(Gtk.ApplicationWindow):
         self._loading = False
 
     # ------------------------------------------------------------- helpers
-    def _font_name(self, size):
-        return self.base_font if size is None else self.desktop.font_with_size(self.base_font, size)
-
-    def _title_floor(self, size):
-        return self.desktop.title_floor(self._font_name(size))
-
     def _font_size(self):
-        return None if self.font_default.get_active() else self.font.value
+        mode = self.font_mode.get_active_id()
+        return None if mode == "system" else model.FIT if mode == "fit" else self.font.value
 
     def _update_title_note(self):
-        floor = self._title_floor(self._font_size())
-        self.title.set_lower(floor)
-        self.title_note.set_markup(
-            "<small>Smallest possible with this title text size: %d px. "
-            "Use a smaller title text size to go lower (down to %d px).</small>"
-            % (floor, model.TITLE_HARD_MIN))
-        self.title_note.set_sensitive(not self.title_default.get_active())
+        """Say what the chosen height means for the buttons and the text."""
+        T = 0 if self.title_default.get_active() else self.title.value
+        notes = []
+        if T and T < model.ICON_SIZE:
+            notes.append(f"Below {model.ICON_SIZE} px the window buttons are shown as small dots.")
+        size = self._font_size()
+        if T and size != model.FIT:
+            font = self.base_font if size is None else self.desktop.font_with_size(self.base_font, size)
+            need = self.desktop.title_text_height(font)
+            if need > T:
+                notes.append(f"The title text needs {need} px and will be cut off; "
+                             "choose \u201cFit to title bar\u201d or a smaller size.")
+        elif T and size == model.FIT:
+            fit = self.desktop.fit_font_size(self.base_font, T)
+            if fit < self.desktop.font_size(self.base_font):
+                notes.append(f"Title text will be {fit:g} pt to fit.")
+        self.title_note.set_markup("<small>%s</small>" % GLib.markup_escape_text(" ".join(notes)))
+        self.title_note.set_visible(bool(notes))
 
     def set_status(self, text, error=False):
         esc = GLib.markup_escape_text(text)
@@ -261,8 +274,13 @@ class FrameWindow(Gtk.ApplicationWindow):
         self._update_title_note()
         self.changed()
 
-    def _on_font_default(self, btn):
-        self.font.set_sensitive(not btn.get_active())
+    def _on_title_changed(self):
+        if not self._loading:
+            self._update_title_note()
+        self.changed()
+
+    def _on_font_mode(self, combo):
+        self.font.set_sensitive(combo.get_active_id() == "custom")
         self._on_font_changed()
 
     def _on_font_changed(self):

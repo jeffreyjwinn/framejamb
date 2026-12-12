@@ -46,6 +46,30 @@ class ThemeCss(unittest.TestCase):
         self.assertIn("min-height: 40px;", rule(css, "window.ssd headerbar.titlebar"))
         self.assertIn("button.titlebutton image", css)
 
+    def test_set_height_is_exact(self):
+        css = self.css(frame=4, title=40)
+        bar = rule(css, "window.ssd headerbar.titlebar")
+        self.assertIn("padding: 4px 7px 0 7px;", bar)       # theme's vertical padding dropped
+        self.assertIn("margin-top: -100px;", rule(css, "label.title"))
+
+    def test_small_title_uses_dot_buttons(self):
+        css = self.css(frame=0, title=8)
+        self.assertIn("margin-top: -4px;", rule(css, "button.titlebutton image"))
+        self.assertIn("margin-bottom: -4px;", rule(css, "button.titlebutton image"))
+        self.assertIn("radial-gradient", css)
+        self.assertIn(model.CLOSE_DOT, css)
+
+    def test_odd_deficit_splits_margins(self):
+        body = rule(self.css(frame=0, title=5), "button.titlebutton image")
+        self.assertIn("margin-top: -5px;", body)
+        self.assertIn("margin-bottom: -6px;", body)
+
+    def test_title_of_16_or_more_keeps_theme_buttons(self):
+        for t in (16, 30):
+            css = self.css(frame=0, title=t)
+            self.assertNotIn("radial-gradient", css)
+            self.assertIn("margin-top: 0px;", rule(css, "button.titlebutton image"))
+
     def test_theme_default_title_leaves_height_and_buttons_alone(self):
         css = self.css(frame=6)
         self.assertNotIn("min-height", rule(css, "window.ssd headerbar.titlebar"))
@@ -70,14 +94,18 @@ class ThemeCss(unittest.TestCase):
 
 class Validation(unittest.TestCase):
     def test_limits(self):
-        bad = [dict(frame=-1), dict(frame=model.FRAME_MAX + 1), dict(title=10),
-               dict(title=model.TITLE_MAX + 1), dict(color="red"), dict(title_font_size=2)]
+        bad = [dict(frame=-1), dict(frame=model.FRAME_MAX + 1), dict(title=model.TITLE_MIN - 1),
+               dict(title=model.TITLE_MAX + 1), dict(color="red"), dict(title_font_size=2),
+               dict(title_font_size="huge")]
         for kw in bad:
             with self.subTest(kw=kw), self.assertRaises(model.SettingsError):
                 model.Settings(base="X", **kw).validate()
 
     def test_title_zero_means_default(self):
         model.Settings(base="X", title=0).validate()
+
+    def test_fit_and_small_titles_are_valid(self):
+        model.Settings(base="X", title=model.TITLE_MIN, title_font_size=model.FIT).validate()
 
     def test_round_trip_ignores_unknown_keys(self):
         s = model.Settings(base="X", frame=20, title=35, title_font_size=8.0)
@@ -114,6 +142,8 @@ class Cli(unittest.TestCase):
         a = build_parser().parse_args(
             ["apply", "--frame", "10", "--title", "default", "--color", "FF00ff",
              "--title-font-size", "8", "--no-csd"])
+        b = build_parser().parse_args(["apply", "--title", "5", "--title-font-size", "fit"])
+        self.assertEqual((b.title, b.title_font_size), (5, model.FIT))
         self.assertEqual((a.frame, a.title, a.color, a.title_font_size, a.csd),
                          (10, 0, "#ff00ff", 8.0, False))
 
