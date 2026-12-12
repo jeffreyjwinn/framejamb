@@ -50,7 +50,13 @@ class ThemeCss(unittest.TestCase):
         css = self.css(frame=4, title=40)
         bar = rule(css, "window.ssd headerbar.titlebar")
         self.assertIn("padding: 4px 7px 0 7px;", bar)       # theme's vertical padding dropped
+        self.assertIn("border-bottom-width: 0;", bar)       # e.g. Adwaita's 1 px line
         self.assertIn("margin-top: -100px;", rule(css, "label.title"))
+
+    def test_title_band(self):
+        self.assertEqual(model.title_band(model.Settings(base="X", frame=20, title=5)), 25)
+        self.assertEqual(model.title_band(model.Settings(base="X", frame=20, title=5,
+                                                         color="#ff00ff")), 5)
 
     def test_small_title_uses_dot_buttons(self):
         css = self.css(frame=0, title=8)

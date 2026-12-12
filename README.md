@@ -16,6 +16,7 @@ switches to it. Changes apply live as you move the sliders.
 - **Title bar height**, 5–100 px or the theme's own; below 16 px the window
   buttons become small coloured dots
 - **Title text size**: the system's, a size you pick, or shrunk to fit the title bar
+  (with a frame in the title bar's colour, frame and bar count as one band)
 - **Frame colour**: the title bar's colour (one solid frame) or any colours you pick
   for focused and other windows
 - Works on top of any GTK 3 theme (tested with Arc, Adapta and Orchis)

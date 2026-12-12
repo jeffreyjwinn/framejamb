@@ -18,7 +18,8 @@ src/ui/theme.c in Muffin:
   and its image's padding, border and margin -- and CSS margins may be
   negative.  The title text counts its label's margins, also negative-able.
   So when the user sets a height, Framejamb makes the text and buttons not
-  count (negative margins) and the bar is exactly ``min-height``.
+  count (negative margins), drops the bar's own top and bottom border, and
+  the bar is exactly ``min-height``.
 * Below 16 px Muffin cannot draw a theme's buttons: icons vanish and button
   images are cropped, not scaled.  Backgrounds are always painted to fit, so
   small title bars get dot buttons drawn with a radial gradient.
@@ -113,6 +114,19 @@ def resolve_colors(s, tb):
     return col, uncol
 
 
+def solid_band(s):
+    """True when frame and title bar share a colour, so above the window
+    they look like one band."""
+    return s.color == TITLEBAR and s.unfocused == TITLEBAR
+
+
+def title_band(s):
+    """Height the title text is fitted to.  Muffin centres the title in the
+    whole top band (frame + title bar); when that band is one solid colour the
+    text may use all of it, otherwise only the title bar."""
+    return s.title + (s.frame if solid_band(s) else 0)
+
+
 def theme_css(s, tb):
     """CSS appended to the base theme's gtk.css for server-side decorations."""
     w = s.frame
@@ -133,7 +147,12 @@ window.ssd decoration:backdrop {{
     # With a set height the theme's own vertical padding is dropped: the bar is
     # exactly T px tall below the frame, whatever the theme.
     if T:
-        bar = [f"padding: {w}px {pr + w}px 0 {pl + w}px;", f"min-height: {T}px;"]
+        # (themes like Adwaita also give the bar a 1 px bottom border: drop it)
+        # Muffin centres the buttons in (band - bottom frame), so with all of
+        # the top frame above the bar they end up centred in the whole band,
+        # in line with the title text, which Muffin centres in the band too.
+        bar = [f"padding: {w}px {pr + w}px 0 {pl + w}px;", f"min-height: {T}px;",
+               "border-top-width: 0;", "border-bottom-width: 0;"]
     else:
         bar = [f"padding: {pt + w}px {pr + w}px {pb}px {pl + w}px;"]
     if w:

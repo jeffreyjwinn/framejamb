@@ -260,11 +260,11 @@ class FrameWindow(Gtk.ApplicationWindow):
         if T and size != model.FIT:
             font = self.base_font if size is None else self.desktop.font_with_size(self.base_font, size)
             need = self.desktop.title_text_height(font)
-            if need > T:
+            if need > model.title_band(self.settings()):
                 notes.append(f"The title text needs {need} px and will be cut off; "
                              "choose \u201cFit to title bar\u201d or a smaller size.")
         elif T and size == model.FIT:
-            fit = self.desktop.fit_font_size(self.base_font, T)
+            fit = self.desktop.fit_font_size(self.base_font, model.title_band(self.settings()))
             if fit < self.desktop.font_size(self.base_font):
                 notes.append(f"Title text will be {fit:g} pt to fit.")
         self.title_note.set_markup("<small>%s</small>" % GLib.markup_escape_text(" ".join(notes)))
@@ -309,7 +309,7 @@ class FrameWindow(Gtk.ApplicationWindow):
         T = 0 if self.title_default.get_active() else self.title.value
         size = self.desktop.font_size(self.base_font)
         if mode == "fit" and T:
-            size = min(size, self.desktop.fit_font_size(self.base_font, T))
+            size = min(size, self.desktop.fit_font_size(self.base_font, model.title_band(self.settings())))
         self.font.show_value(size)
 
     def _on_font_mode(self, combo):
@@ -329,6 +329,9 @@ class FrameWindow(Gtk.ApplicationWindow):
 
     def _on_match(self, btn):
         self.color_box.set_sensitive(not btn.get_active())
+        if not self._loading:   # the room for the title text depends on it
+            self._show_font_size()
+            self._update_title_note()
         self.changed()
 
     def changed(self, *_):
