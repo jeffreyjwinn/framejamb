@@ -127,10 +127,21 @@ def duration(p):
                                  "default=nw=1:nk=1", str(p)], capture_output=True, text=True).stdout)
 
 
-def card_clip(art, kind, hold, dst):
-    """The card fades in over its plain background."""
+def check_decodes(*paths):
+    """Stop if any file does not decode cleanly (a damaged recording or encode)."""
+    for p in paths:
+        err = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-f", "null", "-"],
+                             capture_output=True, text=True).stderr.strip()
+        if err:
+            sys.exit(f"demo: {p.name} does not decode cleanly:\n" + "\n".join(err.splitlines()[:5]))
+
+
+def card_clip(art, kind, hold, dst, fade_in=True):
+    """The card over its plain background, fading in (the title card shows at once: the first frame is the
+    video's thumbnail wherever no poster is set)."""
+    fade = "fade=in:st=0.15:d=0.9:alpha=1," if fade_in else ""
     ff("-loop", "1", "-t", hold, "-i", art / "card-bg.png", "-loop", "1", "-t", hold, "-i", art / f"card-{kind}.png",
-       "-filter_complex", "[1:v]format=yuva420p,fade=in:st=0.15:d=0.9:alpha=1[c];[0:v][c]overlay,fps=30,format=yuv420p[v]",
+       "-filter_complex", f"[1:v]format=yuva420p,{fade}null[c];[0:v][c]overlay,fps=30,format=yuv420p[v]",
        "-map", "[v]", "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-an", dst)
 
 
@@ -171,12 +182,13 @@ def scene_clip(scene, capfiles, dst):
 
 def edit():
     scenes = json.loads((OUT / "scenes.json").read_text())
+    check_decodes(*(OUT / s["file"] for s in scenes))
     caps = list(dict.fromkeys((c[0], c[1]) for s in scenes for c in s["captions"]))
     capfiles = {k: v for k, v in draw(caps).items()}
     art = OUT / "art"
     FINAL.mkdir(exist_ok=True)
     parts = [OUT / "00-title.mp4"]
-    card_clip(art, "title", 3.3, parts[0])
+    card_clip(art, "title", 3.3, parts[0], fade_in=False)
     for s in scenes:
         dst = OUT / f"{s['name']}.mp4"
         scene_clip(s, capfiles, dst)
@@ -202,6 +214,7 @@ def edit():
     i = next((k for k, p in enumerate(parts) if p.stem.endswith("colour")), 1)
     poster_at = sum(durs[:i]) - i * fade + durs[i] * 0.8
     ff("-ss", f"{poster_at:.2f}", "-i", master, "-frames:v", "1", "-q:v", "2", FINAL / f"{NAME}-poster.jpg")
+    check_decodes(master, FINAL / f"{NAME}.webm")
     print(f"demo: {duration(master):.1f} s ->",
           ", ".join(f"{f.name} ({f.stat().st_size / 1e6:.1f} MB)" for f in sorted(FINAL.iterdir())))
 

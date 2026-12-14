@@ -416,13 +416,18 @@ def main():
     close("Themes")
 
     # 8. GNOME apps draw their own title bar: they get a frame too
-    rec.start("calculator")
-    rec.cap("Apps that draw their own title bar get a frame too", "like Calculator, in its own title bar colour")
-    pause(0.5)
+    # launched and placed off camera: under software rendering the screen keeps showing a just-moved GTK4
+    # window where it first appeared until something repaints, so force a repaint after placing it
     bg("gnome-calculator")
     wid("Calculator")
+    pause(1.5)
     place("Calculator", *CALC)
-    pause(1.2)
+    pause(0.8)
+    sh("xrefresh")
+    pause(0.8)
+    rec.start("calculator")
+    rec.cap("Apps that draw their own title bar get a frame too", "like Calculator, in its own title bar colour")
+    pause(1.0)
     x, y, w, h = frame_extents("Calculator")   # (its window includes a margin for the shadow)
     move(x + w // 2, y + h // 2, 0.9)
     pause(2.0)
